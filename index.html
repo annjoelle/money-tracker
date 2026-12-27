@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://www.gstatic.com https://*.googleapis.com; frame-src https://money-tracker-adff9.firebaseapp.com https://accounts.google.com">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1f4fd8">
 <title>Money Tracker</title>
@@ -13,11 +13,11 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="app"></main>
+<main id="app"><p class="muted">Loading…</p></main>
 <nav id="nav" aria-label="Main"></nav>
 <dialog id="dlg" aria-label="Entry"></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

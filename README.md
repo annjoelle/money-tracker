@@ -1,39 +1,31 @@
 # Money Tracker
 
-A small personal money tracker: one-tap logging, history, insights, budgets and bill reminders. Plain HTML, CSS and JavaScript, with nothing to install or build.
+A personal money tracker: one-tap logging, history, insights, budgets and bill reminders. It signs in with Google, syncs across devices through Cloud Firestore and works offline. Plain HTML, CSS and JavaScript with nothing to build.
 
-It works on its own, saving entries in your browser. Connect a Google Sheet to share the same entries across devices.
+## Setup
 
-## Put it online with GitHub Pages
+1. **Firebase console:** turn on **Authentication > Sign-in method > Google**.
+2. Add your site's domain (for example `yourname.github.io`) under **Authentication > Settings > Authorized domains**.
+3. Create a **Firestore** database in production mode.
+4. In Firestore's **Rules** tab, publish these rules with your own email. Don't commit your email here.
 
-1. Put these files in a GitHub repository.
-2. Open **Settings > Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, then `main` and `/ (root)`. Save.
-4. After a minute or two the site is at `https://YOUR-USERNAME.github.io/REPOSITORY-NAME/`.
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email == "YOUR_EMAIL@gmail.com";
+    }
+  }
+}
+```
 
-## Connect your Google Sheet
+5. **GitHub:** **Settings > Pages > Deploy from a branch**, then `main` and `/ (root)`.
 
-The sheet needs tabs named `Outflow`, `Inflow`, `Transfers` and `Credit`, with their headers in row 1. The expected headers are at the top of `google-apps-script/Code.gs`. Make a copy of your sheet first.
+To use your own Firebase project, replace the config at the top of `app.js`.
 
-1. In the sheet, open **Extensions > Apps Script**.
-2. Replace the contents of `Code.gs` with `google-apps-script/Code.gs`. Save.
-3. Choose `showKey` in the function list, click **Run**, and approve access. Copy the key from the log.
-4. Click **Deploy > New deployment > Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**. Copy the link ending in `/exec`.
-5. On the site, open **Plan**, then paste the link and key under **Use it on all your devices**. Repeat on each device.
+## Privacy
 
-After changing `Code.gs`, use **Deploy > Manage deployments > Edit > New version** so the link stays the same.
-
-## Keep it private
-
-- **Never put the key in these files.** The website's code is public. The key is stored only in the browsers you connect.
-- "Anyone" lets the website reach the script, but the script refuses every request without the key. Anyone who has both the link and the key can read and change your entries.
-- If the key leaks, run `resetKey` in Apps Script and reconnect your devices.
-- On a shared computer, use **Plan > Disconnect this device** when you finish.
-
-## Files
-
-| File | What it does |
-|---|---|
-| `index.html`, `style.css`, `app.js` | The website |
-| `sw.js`, `manifest.webmanifest`, icons | Offline use and home screen install |
-| `google-apps-script/Code.gs` | Goes into your Google Sheet, not used by the website directly |
+The Firebase config in `app.js` is meant to be public. The rules above are what stop other people reading or writing your data. A copy of your entries stays on each signed-in device until you use **Plan > Sign out**.
