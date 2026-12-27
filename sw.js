@@ -1,9 +1,9 @@
 // Lets the site open without internet. Uses the newest files when online.
-const CACHE = 'money-tracker';
-const FILES = ['./', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+const CACHE = 'money-tracker-2';
+const FILES = ['./', 'style.css?v=2', 'app.js?v=2', ...['alternates', 'alternates-peso', 'montserrat', 'montserrat-peso'].map(n => `fonts/${n}.woff2`), 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   ...['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/13.5.1/firebase-${n}.js`)];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   // The site's own files and the Firebase library. Never sign-in or database requests.
