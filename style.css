@@ -1,3 +1,4 @@
+@font-face{font-family:'Gasoek One';src:url(fonts/gasoek.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'Montserrat Alternates';src:url(fonts/alternates.woff2) format('woff2');font-weight:500 900;font-display:swap;unicode-range:U+0-20B0,U+20B2-FFFF}
 @font-face{font-family:'Montserrat Alternates';src:url(fonts/alternates-peso.woff2) format('woff2');font-weight:500 900;font-display:swap;unicode-range:U+20B1}
 @font-face{font-family:'Montserrat';src:url(fonts/montserrat.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0-20B0,U+20B2-FFFF}
@@ -127,3 +128,6 @@ input#daily{flex:1;text-align:center;background:none;border:0;padding:0;min-heig
 .fold .track{margin-top:12px}.foldbtn>.badge,.foldbtn>.logo{flex:none!important}.foldbtn>.logo{width:42px;height:42px;border-radius:13px;font-size:1.1rem}.foldbtn .now{font-size:.95rem;white-space:nowrap}.foldbtn .chipst{display:block}
 .nm{align-items:flex-end}.nm label{flex:1;margin:0}.edit .acts2{margin-top:0}.edit>.mute{margin-top:10px}.edit .acts2 .btn{flex:1 1 auto;justify-content:center;padding:0 10px;white-space:nowrap;font-size:.82rem}
 .ico{display:inline-flex;align-items:center;gap:8px}.sp{margin:12px 0 14px}.mail{overflow-wrap:anywhere}.opts{display:grid;gap:4px}.opts button{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 0}.opts b,.opts small{display:block}
+.acts2.trio{display:grid;grid-template-columns:1fr 1fr}.trio .btn{justify-content:center}.trio .btn:first-child{grid-column:1/-1}
+.invbox{display:grid;place-items:center;min-height:200px;margin-bottom:10px}.invbox img{width:100%;max-width:400px;height:auto;border-radius:18px;display:block}.dock.two{display:flex;gap:8px}.dock.two:empty{display:none}.dock.two .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#payTo textarea{height:84px;min-height:84px}
