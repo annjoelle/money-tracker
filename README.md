@@ -26,6 +26,10 @@ service cloud.firestore {
 
 To use your own Firebase project, replace the config at the top of `app.js`.
 
+## Life Tracker
+
+`life/` is a separate planner for classes, tasks, dates and goals. It uses the same sign-in and Firestore rules, keeps its data in `users/<your id>/life/main`, and only reads the money data to show what's left for today.
+
 ## Privacy
 
 The Firebase config in `app.js` is meant to be public. The rules above are what stop other people reading or writing your data. A copy of your entries stays on each signed-in device until you use **Plan > Accounts > Sign out**.
