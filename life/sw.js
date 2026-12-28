@@ -1,6 +1,6 @@
 // Lets the app open without internet. Uses the newest files when online.
-const CACHE = 'life-tracker-4';
-const FILES = ['./', 'base.css?v=4', 'life.css?v=4', 'art.js?v=4', 'app.js?v=4', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+const CACHE = 'life-tracker-5';
+const FILES = ['./', 'base.css?v=5', 'life.css?v=5', 'art.js?v=5', 'app.js?v=5', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   ...['alternates', 'alternates-peso', 'montserrat', 'montserrat-peso'].map(n => `../fonts/${n}.woff2`),
   ...['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/13.5.1/firebase-${n}.js`)];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
