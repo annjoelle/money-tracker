@@ -249,7 +249,7 @@ const paidTo=m=>{const c=covered(m.name);let x=addM(m.from||thisMonth(),-1);whil
 const bin=(k,n)=>`<button class="ibtn bad" data-a="drop" data-k="${k}" data-n="${esc(n)}" aria-label="Remove ${esc(n)}">${use('trash')}</button>`;
 function juice(){
  const pl=plans(),tab=pl.length?jtab:'plans';
- return `<div class="sub" role="group" aria-label="Monthly Juice">${[['pay','Payments','coin'],['people','People','people'],['plans','Plans','television']].map(([v,l,ic])=>`<button data-a="jtab" data-v="${v}" aria-pressed="${tab===v}">${use(ic)}${l}</button>`).join('')}</div>${{pay:juicePays,people:juicePeople,plans:juicePlans}[tab]()}`}
+ return `<div class="sub four" role="group" aria-label="Monthly Juice">${[['pay','Payments','coin'],['people','People','people'],['plans','Plans','television'],['invoices','Invoices','receipt']].map(([v,l,ic])=>`<button data-a="jtab" data-v="${v}" aria-pressed="${tab===v}">${use(ic)}${l}</button>`).join('')}</div>${{pay:juicePays,people:juicePeople,plans:juicePlans,invoices:juiceInvoices}[tab]()}`}
 const renewals=()=>[...dues().filter(d=>d.plan),...plans().filter(p=>p.shift&&!shiftDue(p)).map(p=>({name:p.name,amt:p.amt,due:null,paid:false}))];
 function juicePays(){
  const pl=plans(),mb=members(),on=mb.filter(rateOf),off=mb.filter(m=>!rateOf(m)),price=sum(pl,p=>p.amt),pay=sum(mb,rateOf),col=toCollect(),soon=renewals().filter(d=>d.due&&(date(d.due)-date(today()))/864e5<=5),ms=[-3,-2,-1,0,1,2].map(n=>addM(thisMonth(),n)),done=on.filter(m=>!unpaid(m).length).length;
@@ -423,53 +423,75 @@ function catchUp(){const x=$('.body')?.scrollTop||0,ds=Array.from({length:7},(_,
  ${cu.list.length?`<div class="card">${cu.list.map((r,i)=>`<div class="row plain"><span>${esc(r.name)} ${tag(r.acc)}</span><strong>${peso(r.amt)}</strong><button class="link" data-a="cuDrop" data-i="${i}">Remove</button></div>`).join('')}</div>`:''}</div>
  <div class="dock"><button class="btn wide" data-a="cuSave" ${cu.list.length?'':'disabled'}>${cu.list.length?`Save ${cu.list.length} ${cu.list.length>1?'entries':'entry'}, ${peso(t)}`:'Nothing picked yet'}</button></div>`;
  cu.opts=opts;$('.body').scrollTop=x;if(!$('#dlg').open)$('#dlg').showModal()}
-/* ---- Monthly Juice invoice: drawn here as a picture, never uploaded anywhere ---- */
-// Payment details live in the private database with the other settings
+/* ---- Monthly Juice invoice maker: a 3:4 picture drawn on this device, never uploaded anywhere ---- */
+// Payment details, the QR code and the colour live in the private database with the other settings
+const INVC={lime:P.lime,pink:P.pink,sky:P.sky,butter:P.butter,lilac:P.lilac};
 const payTo=()=>set('payto');
-const span=u=>{const o={month:'short',year:'numeric'},a=u[0],z=u.at(-1);return u.length===1?monthName(a,o):addM(a,u.length-1)===z?monthName(a,a.slice(0,4)===z.slice(0,4)?{month:'short'}:o)+' – '+monthName(z,o):u.map(m=>monthName(m)).join(', ')+' '+z.slice(0,4)};
-const bill=m=>{const u=unpaid(m),lines=svcs().flatMap(x=>Array.from({length:slots(m,x)},(_,i)=>({name:x.name,extra:i,each:x.each,qty:u.length,total:x.each*u.length})));return{u,lines,total:sum(lines,l=>l.total)}};
+const period=u=>{const o={month:'short',year:'numeric'},a=u[0],z=u.at(-1);return u.length===1?monthName(a,o):addM(a,u.length-1)===z?monthName(a,a.slice(0,4)===z.slice(0,4)?{month:'short'}:o)+' – '+monthName(z,o):u.map(m=>monthName(m)).join(', ')+' '+z.slice(0,4)};
+const charge=m=>{const u=unpaid(m),lines=svcs().filter(x=>slots(m,x)).map(x=>({name:x.name,n:slots(m,x),each:x.each,qty:u.length,total:slots(m,x)*x.each*u.length}));return{u,lines,total:sum(lines,l=>l.total)}};
+const picture=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const iconImg=n=>picture('data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${$('#l-'+n).innerHTML}</svg>`));
 async function drawInvoice(m){
- const b=bill(m),pay=payTo(),when=span(b.u);
- await Promise.all([document.fonts.load('48px "Gasoek One"','INVOICE'),...[400,600,700].map(n=>document.fonts.load(n+' 14px Montserrat','A₱'))]);
- const W=540,X=28,CW=W-2*X,L=X+26,Rr=X+CW-26,cols=[L+262,L+338,Rr],cv=document.createElement('canvas'),g=cv.getContext('2d');
- const font=(n,z)=>g.font=`${n} ${z}px Montserrat, sans-serif`;
- const fitText=(t,w)=>{if(g.measureText(t).width<=w)return t;while(t.length>1&&g.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
- const wrap=(t,w)=>{const o=[];let l='';for(const k of t.split(/\s+/)){const n=l?l+' '+k:k;if(l&&g.measureText(n).width>w){o.push(l);l=k}else l=n}if(l)o.push(l);return o.map(x=>fitText(x,w))};
- font(500,13);const note=wrap(pay.note||'',200).slice(0,5),rowH=68,top=X+148,foot=top+34+b.lines.length*rowH+66,cardB=foot+Math.max(118,60+note.length*18)+18,H=cardB+X+8;
- cv.width=W*2;cv.height=H*2;g.scale(2,2);g.textBaseline='alphabetic';
- const box=(x,y,w,h,r,fill,line=1.5)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();if(line){g.lineWidth=line;g.strokeStyle='#000';g.stroke()}};
- const put=(t,x,y,al='left',col='#000')=>{g.textAlign=al;g.fillStyle=col;g.fillText(t,x,y)};
- g.fillStyle='#FCDCFF';g.fillRect(0,0,W,H);
- g.fillStyle='#61217d';g.beginPath();const y0=H*.36;g.moveTo(0,y0+30);g.bezierCurveTo(W*.18,y0+100,W*.32,y0-40,W*.55,y0-10);g.bezierCurveTo(W*.75,y0+20,W*.85,y0+60,W,y0+6);g.lineTo(W,H);g.lineTo(0,H);g.fill();
- box(X,X+6,CW,cardB-X,29,'#000',2);box(X,X,CW,cardB-X,29,'#FFFEDC',2);
- g.font='50px "Gasoek One", Montserrat, sans-serif';put('INVOICE',W/2,X+72,'center');
- font(700,15);put(fitText(m.name,250),L,X+118);font(500,14);put(new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),Rr,X+118,'right');
- const rule=y=>{g.lineWidth=1.5;g.strokeStyle='#000';g.beginPath();g.moveTo(L,y);g.lineTo(Rr,y);g.stroke()};
- rule(top);font(600,12.5);put('Service',L,top+22);put('Months',cols[0]-24,top+22,'center');put('Price',cols[1]-10,top+22,'center');put('Subtotal',Rr,top+22,'right');rule(top+34);
- const TAG=[[/netflix/i,'#BA0006','#FFFEDC'],[/spotify/i,'#A8FF57','#000'],[/you ?tube/i,'#FF2C2C','#FFFEDC']];
- b.lines.forEach((l,i)=>{const y=top+34+i*rowH,k=TAG.find(t=>t[0].test(l.name))||[0,look(l.name)[1],'#000'];
-  if(i){g.lineWidth=1;g.strokeStyle='#0002';g.beginPath();g.moveTo(L,y);g.lineTo(Rr,y);g.stroke()}
-  font(700,13.5);const n=fitText(l.name,l.extra?130:170),tw=g.measureText(n).width+16;box(L+.75,y+14,tw,24,6,'#000',0);box(L+.75,y+12,tw,24,6,k[1]);put(n,L+8.75,y+29,'left',k[2]);
-  if(l.extra){box(L+tw+7,y+14,32,24,6,'#000',0);box(L+tw+7,y+12,32,24,6,'#FFFEDC');put('+'+l.extra,L+tw+23,y+29,'center')}
-  font(500,12.5);put(fitText(when,205),L,y+56);font(500,14);put(l.qty,cols[0]-24,y+39,'center');put(peso(l.each),cols[1]-10,y+39,'center');font(700,14);put(peso(l.total),Rr,y+39,'right')});
- const ty=top+34+b.lines.length*rowH;rule(ty);font(700,18);const t=peso(b.total),tw=g.measureText(t).width+26;box(Rr-tw,ty+17,tw,36,10,'#000',0);box(Rr-tw,ty+14,tw,36,10,'#A8FF57');put(t,Rr-tw/2,ty+38.5,'center');font(700,16);put('Total',Rr-tw-14,ty+38,'right');
- g.setLineDash([5,4]);rule(foot);g.setLineDash([]);
- font(700,13.5);box(L+.75,foot+18,g.measureText('Payment information').width+16,24,6,'#000',0);box(L+.75,foot+16,g.measureText('Payment information').width+16,24,6,'#FDA5CE');put('Payment information',L+8.75,foot+33);
- font(700,14.5);put(pay.acc,L,foot+66);font(500,14);put(fitText(pay.owner,215),L,foot+86);font(600,15);put(fitText(pay.number,215),L,foot+107);
- font(500,13);note.forEach((x,i)=>put(x,Rr-200,foot+66+i*18));
+ const b=charge(m),pay=payTo(),W=540,H=720,M=20,cv=document.createElement('canvas'),g=cv.getContext('2d');
+ const[qr,icons]=await Promise.all([pay.qr?picture(pay.qr):null,Promise.all(b.lines.map(l=>iconImg(look(l.name)[2]))),document.fonts.load('600 60px "Montserrat Alternates"','A₱1'),...[500,700].map(n=>document.fonts.load(n+' 14px Montserrat','A₱1'))]);
+ cv.width=W*2;cv.height=H*2;g.scale(2,2);
+ const font=(n,z,f='Montserrat')=>g.font=`${n} ${z}px "${f}", sans-serif`;
+ const fitText=(t,w)=>{t=String(t);if(g.measureText(t).width<=w)return t;while(t.length>1&&g.measureText(t+'…').width>w)t=t.slice(0,-1).trimEnd();return t+'…'};
+ const wrap=(t,w,n)=>{const o=[];let l='';for(const k of t.split(/\s+/)){const x=l?l+' '+k:k;if(l&&g.measureText(x).width>w){o.push(l);l=k}else l=x}if(l)o.push(l);if(o.length>n){o[n-1]=o.slice(n-1).join(' ');o.length=n}return o.map(x=>fitText(x,w))};
+ const put=(t,x,y,al='left',col='#111')=>{g.textAlign=al;g.fillStyle=col;g.fillText(t,x,y)},box=(x,y,w,h,r,f)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=f;g.fill()};
+ g.fillStyle='#fffef8';g.fillRect(0,0,W,H);
+ // total
+ const n=b.lines.length,ph=qr?236:158,py=H-M-ph,ex=Math.max(0,Math.min(130,py-M-218-24-n*70-10)),hh=218+ex,as=Math.min(hh-62,250);
+ box(M,M,W-2*M,hh,28,INVC[pay.color]||P.lime);
+ g.save();g.beginPath();g.roundRect(M,M,W-2*M,hh,28);g.clip();g.translate(W-M-as,M+hh-as);g.scale(as/160,as/160);g.fillStyle='#ffffff66';g.fill(new Path2D(ART.match(/ d="([^"]+)"/)[1]));g.restore();
+ font(600,17,'Montserrat Alternates');put('Monthly Juice invoice',M+26,M+42);font(500,14);put(new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),W-M-26,M+42,'right');
+ font(700,19);put(fitText(m.name,400),M+26,M+hh-124-ex*.22);
+ const t=peso(b.total);let z=66+ex*.24;do font(600,z,'Montserrat Alternates');while(g.measureText(t).width>W-2*M-52&&(z-=2)>30);put(t,M+24,M+hh-58);
+ font(500,15);put(fitText('For '+period(b.u),420),M+26,M+hh-26);
+ // what it's for
+ const y0=M+hh+12,room=py-12-y0,r=Math.min(66,room/n),pad=(room-r*n)/2,k=Math.min(44,r-10);
+ b.lines.forEach((l,i)=>{const y=y0+pad+i*r,mid=y+r/2,x=M+8,tx=x+k+16;
+  if(i){g.fillStyle='#e9e7df';g.fillRect(tx,y-.5,W-M-8-tx,1)}
+  box(x,mid-k/2,k,k,k*.3,look(l.name)[1]);const s=k*.56;g.drawImage(icons[i],x+(k-s)/2,mid-s/2,s,s);
+  const small=r<46;font(700,small?14:17);put(fitText(l.name,small?130:270),tx,small?mid+5:mid-3);font(500,small?12:13.5);put(`${l.n>1?l.n+' slots × ':''}${l.qty} ${l.qty>1?'months':'month'} × ${peso(l.each)}`,small?W-M-120:tx,small?mid+5:mid+17,small?'right':'left','#66645d');font(700,small?15:18);put(peso(l.total),W-M-8,mid+6,'right')});
+ // how to pay
+ box(M,py,W-2*M,ph,28,'#111');const L=M+26,q=ph-36,tw=qr?W-2*M-52-q-6:W-2*M-52;
+ if(qr){const x=W-M-18-q,y=py+18;box(x,y,q,q,16,'#fff');g.imageSmoothingQuality='high';g.drawImage(qr,x+9,y+9,q-18,q-18)}
+ font(500,13);put(qr?'Scan to pay, or send to':'Send your payment to',L,py+38,'left','#c9c6bb');font(600,23,'Montserrat Alternates');put(fitText(pay.acc,tw),L,py+68,'left','#fffef8');
+ font(500,14.5);put(fitText(pay.owner,qr?tw:230),L,py+94,'left','#fffef8');font(700,16.5);put(fitText(pay.number,qr?tw:230),L,py+118,'left','#fffef8');
+ font(500,12.5);if(qr)wrap(pay.note||'',tw,4).forEach((x,i)=>put(x,L,py+150+i*18,'left','#c9c6bb'));else wrap(pay.note||'',190,4).forEach((x,i)=>put(x,W-M-26-190,py+68+i*18,'left','#c9c6bb'));
  return new Promise((ok,no)=>cv.toBlob(x=>x?ok(x):no(Error('no picture')),'image/png'))}
-let inv=null;
+let inv=null,invWho='';
+const debtors=()=>members().filter(m=>unpaid(m).length).sort((a,b)=>unpaid(b).length*rateOf(b)-unpaid(a).length*rateOf(a));
+function juiceInvoices(){
+ const list=debtors(),m=list.find(x=>x.name===invWho)||list[0],p=payTo();if(m)queueMicrotask(()=>paintInvoice(m.name));
+ const details=p?`<section class="card"><h2>How people pay you</h2><div class="payrow">${p.qr?`<button class="qrbox" data-a="qrPick" aria-label="Change your QR code"><img src="${p.qr}" alt="Your payment QR code"></button>`:`<button class="qrbox add" data-a="qrPick">${use('plus')}<b>Add your QR</b><small>Square, 1:1</small></button>`}<div><b>${esc(p.acc)}</b><span>${esc(p.owner)}</span><span>${esc(p.number)}</span></div></div>
+ <div class="acts2"><button class="btn soft sm" data-a="payEdit">Edit details</button>${p.qr?`<button class="btn soft sm" data-a="qrPick">Change QR</button><button class="ibtn bad" data-a="qrDrop" aria-label="Remove QR code">${use('trash')}</button>`:''}</div></section>
+ <section class="card"><h2>Colour</h2><div class="swatches" role="group" aria-label="Invoice colour">${Object.entries(INVC).map(([k,v])=>`<button data-a="invColor" data-n="${k}" style="background:${v}" aria-label="${k}" aria-pressed="${(p.color||'lime')===k}">${(p.color||'lime')===k?use('check'):''}</button>`).join('')}</div></section>`:'';
+ if(!list.length)return `<div class="stack tight"><section class="block lime"><p class="big">All paid up</p><p>Nobody owes you anything right now, so there’s nothing to invoice.</p></section>${details}</div>`;
+ return `<div class="cols"><div class="stack tight one"><div class="scroll whos" role="group" aria-label="Who is this invoice for?">${list.map(x=>`<button data-a="invoice" data-n="${esc(x.name)}" aria-pressed="${x===m}">${avatar(x.name)}<span><b>${esc(x.name)}</b><small>${peso(charge(x).total)}</small></span></button>`).join('')}</div>
+ ${p?`<div class="invbox" id="invbox">${invImg(m)||'<p class="mute">Drawing the invoice…</p>'}</div><div class="acts2 invacts" id="invacts">${invActs(m)}</div>`:`<section class="block lime"><p class="big">One thing first</p><p>Add where people should send their payment. You only do this once.</p><button class="btn" data-a="payEdit">Add payment details</button></section>`}</div>
+ <div class="stack tight one">${details}</div></div>`}
+const invKey=m=>JSON.stringify([m.name,charge(m),payTo(),today()]),invReady=m=>inv?.url&&inv.key===invKey(m);
+const invImg=m=>{if(!invReady(m))return '';const b=charge(m);return `<img src="${inv.url}" width="1080" height="1440" alt="Invoice for ${esc(m.name)}: ${esc(and(b.lines.map(l=>l.name+' '+peso(l.total))))}, total ${peso(b.total)}, for ${esc(period(b.u))}">`};
+const invActs=m=>{if(!invReady(m))return '';const can=navigator.canShare?.({files:[inv.file]});return (can?`<button class="btn" data-a="invShare">${use('message')}Send</button>`:'')+`<button class="btn ${can?'soft':''}" data-a="invSave">${use('save')}Save image</button>`};
+async function paintInvoice(name){
+ const m=members().find(x=>x.name===name);if(!m||!payTo()||invReady(m))return;const key=invKey(m);if(inv?.key===key)return;
+ if(inv?.url)URL.revokeObjectURL(inv.url);const me=inv={key};
+ try{const blob=await drawInvoice(m);if(inv!==me)return;me.file=new File([blob],`Monthly Juice invoice ${monthName(charge(m).u.at(-1),{month:'short',year:'numeric'})} ${m.name.replace(/[^\p{L}\p{N} _-]/gu,'')}.png`,{type:'image/png'});me.url=URL.createObjectURL(blob);
+  if($('#invbox')){$('#invbox').innerHTML=invImg(m);$('#invacts').innerHTML=invActs(m)}
+ }catch(e){if(inv===me){inv=null;if($('#invbox'))$('#invbox').innerHTML='<p>Couldn’t draw the invoice. Pick the person again to retry.</p>'}}}
+const putPay=x=>{const p={...payTo(),...x};if(!p.qr)delete p.qr;settings=[...settings.filter(s=>s.kind!=='payto'),{...p,kind:'payto'}];persist();draw()};
+// Keeps the whole picture: a QR that isn't square gets white space instead of being cut
+async function addQR(file){
+ let i;const u=URL.createObjectURL(file);try{i=await picture(u)}catch(e){return toast('That file isn’t a picture this browser can open.')}finally{URL.revokeObjectURL(u)}
+ const a=i.naturalWidth,b=i.naturalHeight,big=Math.max(a,b),n=Math.min(720,big),f=n/big,c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=n;g.fillStyle='#fff';g.fillRect(0,0,n,n);g.imageSmoothingQuality='high';g.drawImage(i,(n-a*f)/2,(n-b*f)/2,a*f,b*f);
+ let d=c.toDataURL('image/png');for(let q=.92;d.length>180000&&q>.4;q-=.1)d=c.toDataURL('image/jpeg',q);
+ putPay({qr:d});toast(Math.abs(a-b)/big>.03?'QR added. It isn’t square, so crop it to 1:1 to make it bigger.':'QR added to your invoices')}
 const top_=t=>`<div class="top"><div class="row"><h2>${t}</h2><button class="round" data-a="close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>`;
-function payForm(){const p=payTo()||{acc:'Gcash',owner:'',number:'',note:'Please send me your proof of payment on Messenger after paying.'};cu=null;
- $('#dlg').innerHTML=top_('How people pay you')+`<form id="payTo" class="body"><p class="lab">This goes at the bottom of every invoice. It’s kept in your private database, not in the website’s code.</p><label>Paid through<input name="acc" required maxlength="24" value="${esc(p.acc)}"></label><label>Account name<input name="owner" required maxlength="40" autocomplete="off" value="${esc(p.owner)}"></label><label>Account number<input name="number" required maxlength="30" inputmode="tel" autocomplete="off" value="${esc(p.number)}"></label><label>Note<textarea name="note" rows="3" maxlength="120">${esc(p.note)}</textarea></label><button class="btn wide">Save and see the invoice</button></form>`;
+function payForm(){const p=payTo()||{acc:'Gcash',owner:'',number:'',note:'Please send me your proof of payment after paying.'};cu=null;
+ $('#dlg').innerHTML=top_('How people pay you')+`<form id="payTo" class="body"><p class="lab">This goes at the bottom of every invoice. It’s kept in your private database, not in the website’s code.</p><label>Paid through<input name="acc" required maxlength="24" value="${esc(p.acc)}"></label><label>Account name<input name="owner" required maxlength="40" autocomplete="off" value="${esc(p.owner)}"></label><label>Account number<input name="number" required maxlength="30" inputmode="tel" autocomplete="off" value="${esc(p.number)}"></label><label>Note<textarea name="note" rows="3" maxlength="110">${esc(p.note)}</textarea></label><button class="btn wide">Save details</button></form>`;
  if(!$('#dlg').open)$('#dlg').showModal()}
-async function invoice(name){
- const m=members().find(x=>x.name===name);if(!m||!unpaid(m).length)return;if(inv?.url)URL.revokeObjectURL(inv.url);const me=inv={name};if(!payTo())return payForm();
- cu=null;const b=bill(m);$('#dlg').innerHTML=top_('Invoice')+`<div class="body"><div class="invbox" id="invbox"><p class="mute">Drawing the invoice…</p></div><button class="link small" data-a="payEdit">Change payment details</button></div><div class="dock two" id="invdock"></div>`;if(!$('#dlg').open)$('#dlg').showModal();
- try{const blob=await drawInvoice(m);if(inv!==me||!$('#invbox'))return;me.file=new File([blob],`Monthly Juice invoice ${monthName(b.u.at(-1),{month:'short',year:'numeric'})} ${m.name.replace(/[^\p{L}\p{N} _-]/gu,'')}.png`,{type:'image/png'});me.url=URL.createObjectURL(blob);
-  $('#invbox').innerHTML=`<img src="${me.url}" alt="Invoice for ${esc(m.name)}: ${esc(and(b.lines.map(l=>l.name+' '+peso(l.total))))}, total ${peso(b.total)}, for ${esc(span(b.u))}">`;
-  const can=navigator.canShare?.({files:[me.file]});$('#invdock').innerHTML=(can?`<button class="btn" data-a="invShare">${use('message')}Send</button>`:'')+`<button class="btn ${can?'soft':''}" data-a="invSave">${use('save')}Save image</button>`;
- }catch(e){if(inv===me&&$('#invbox'))$('#invbox').innerHTML='<p>Couldn’t draw the invoice. Close this and try again.</p>'}}
 function message(text){cu=null;$('#dlg').innerHTML=`<div class="top"><div class="row"><h2>Reminder</h2><button class="round" data-a="close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div><div class="body"><p class="lab">Change anything you like, then copy it into your chat.</p><textarea id="msg" rows="7" aria-label="Reminder message">${esc(text)}</textarea></div><div class="dock"><button class="btn wide" data-a="copy">Copy message</button></div>`;if(!$('#dlg').open)$('#dlg').showModal()}
 function revert(before,after){const b=new Map(before.map(r=>[r.id,r])),a=new Map(after.map(r=>[r.id,r])),ids=[...new Set([...b.keys(),...a.keys()])].filter(id=>!b.has(id)||!a.has(id)||print(b.get(id))!==print(a.get(id)));
  rows=[...rows.filter(r=>!ids.includes(r.id)),...ids.filter(id=>b.has(id)).map(id=>copy(b.get(id)))].sort((x,y)=>x.ts-y.ts)}
@@ -500,7 +522,7 @@ const A={
  payPlan:d=>{const p=plans().find(x=>x.name===d.n);open({name:p.name,amt:p.amt,cat:'Subscription',acc:p.acc||'Gcash'})},
  payLoan:d=>{const l=loans().find(x=>x.id===d.id);open({name:l.name,amt:l.inst,cat:'Credit Payment',acc:'Maribank',loan:l.id})},
  lend:()=>open({cat:'Moneylending'}),repaid:d=>{const o=owed().find(x=>x.name===d.n);open({t:'in',cat:'Debt Collection',who:o.name,name:o.name,acc:'Gcash',amt:o.left})},
- invoice:d=>invoice(d.n),payEdit:()=>payForm(),invShare:async()=>{try{await navigator.share({files:[inv.file]})}catch(e){if(e.name!=='AbortError')toast('Couldn’t open sharing. Use Save image instead.')}},invSave:()=>{const a=document.createElement('a');a.href=inv.url;a.download=inv.file.name;a.click();toast('Invoice saved')},
+ invoice:d=>{const jump=jtab!=='invoices';invWho=d.n;jtab='invoices';const x=$('.whos')?.scrollLeft||0;draw();if(jump){scrollTo(0,0);$('.whos [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})}else if($('.whos'))$('.whos').scrollLeft=x},invColor:d=>putPay({color:d.n}),qrPick:()=>$('#qrfile').click(),qrDrop:()=>{const old=payTo().qr;putPay({qr:''});toast('QR removed',null,()=>putPay({qr:old}))},payEdit:()=>payForm(),invShare:async()=>{try{await navigator.share({files:[inv.file]})}catch(e){if(e.name!=='AbortError')toast('Couldn’t open sharing. Use Save image instead.')}},invSave:()=>{const a=document.createElement('a');a.href=inv.url;a.download=inv.file.name;a.click();toast('Invoice saved')},
  remind:d=>{const m=members().find(x=>x.name===d.n),u=unpaid(m);message(`Hi ${m.name}! Monthly Juice reminder: ${peso(u.length*rateOf(m))} for ${and(u.map(x=>monthName(x,{month:'long'})))}.\n\n${onIt(m).join('\n')}\n\nYou can send it to my Gcash. Thank you!`)},
  remindDebt:d=>{const o=owed().find(x=>x.name===d.n);message(`Hi ${o.name}! Just a reminder about the ${peso(o.left)} from before. You can send it to my Gcash whenever you’re able. Thank you!`)},
  copy:async()=>{const t=$('#msg');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){t.select();try{ok=document.execCommand('copy')}catch(e){}}if(ok){$('#dlg').close();toast('Copied. Paste it into your chat.')}else{t.focus();t.select();document.querySelector('[data-a=copy]').textContent='Selected. Copy it from the menu.'}},
@@ -532,7 +554,7 @@ document.addEventListener('change',e=>{const t=e.target,put=(kind,name,amt)=>{if
 function redraw(q,wait=0){const y=scrollY,g=$('.grid')?.scrollLeft||0;setTimeout(()=>{if(typeof q==='function')q=q();const v=document.activeElement?.value;draw();scrollTo(0,y);if($('.grid'))$('.grid').scrollLeft=g;if(q&&$(q)){$(q).focus({preventScroll:true});if($(q).matches('input:not([type=checkbox])'))$(q).value=v}},wait)}
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements,id=e.target.id;
  if(id==='cuForm'){cu.list.push({name:f.name.value.trim(),amt:+f.amt.value,cat:f.cat.value,acc:'Cash'});return catchUp()}
- if(id==='payTo'){const v=k=>f[k].value.trim();if(!v('acc')||!v('owner')||!v('number'))return;settings=[...settings.filter(x=>x.kind!=='payto'),{kind:'payto',acc:v('acc'),owner:v('owner'),number:v('number'),note:v('note')}];persist();return invoice(inv.name)}
+ if(id==='payTo'){const v=k=>f[k].value.trim();if(!v('acc')||!v('owner')||!v('number'))return;$('#dlg').close();return putPay({acc:v('acc'),owner:v('owner'),number:v('number'),note:v('note')})}
  if(id==='addAcc'){const name=f.name.value.trim();if(!name)return;if(accounts().some(a=>low(a)===low(name)))return toast(name+' is already there');accounts().filter(a=>!set('account',a)).forEach(a=>settings.push({kind:'account',name:a,amt:0}));settings.push({kind:'account',name,amt:0});jopen='a'+name;persist();draw();return toast(name+' added')}
  if(id==='addPlan'||id==='addMember'){const kind=id==='addPlan'?'plan':'member',name=f.name.value.trim();if(!name)return;const same=settings.filter(s=>s.kind===kind&&low(s.group||s.name)===low(name));if(kind==='member'&&same.length)return toast(name+' is already there');settings.push(kind==='plan'?{kind,name:same.length?same[0].name+' '+(same.length+1):name,...(same.length?{group:same[0].name}:{}),amt:+f.amt.value,each:same.length?same[0].each:+f.each.value,day:+f.day.value,acc:'Gcash'}:{kind,name,slots:{},from:thisMonth()});jopen=(kind==='plan'?'p':'m')+settings.at(-1).name;persist();draw();return}
  if(id==='addBud'){const v=num(f.amt.value);if(!(v>0))return;const n=bcat;settings=[...settings.filter(x=>!(x.kind==='budget'&&x.name===n)),{kind:'budget',name:n,amt:v}];bcat='';jopen='';persist();draw();toast(n+' budget added')}});
@@ -544,6 +566,7 @@ document.addEventListener('pointerdown',e=>{const m=e.target.closest?.('.meter')
 document.addEventListener('pointermove',e=>{if(drag)slide(e)});['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>drag=null));
 const scrub=e=>{const s=e.target.closest?.('#line');if(!s||hide)return;const b=s.getBoundingClientRect(),i=Math.max(0,Math.min(29,Math.round((e.clientX-b.x)/b.width*29)));$('#tv').textContent=peso(+s.dataset.v.split(',')[i]);$('#td').textContent=fmt(s.dataset.d.split(',')[i]);$('#cur').setAttribute('x1',i/29*300);$('#cur').setAttribute('x2',i/29*300);if(e.pointerType!=='touch')showTip(fmt(s.dataset.d.split(',')[i])+'|'+peso(+s.dataset.v.split(',')[i])+' on hand',e.clientX,e.clientY)};
 document.addEventListener('pointermove',scrub);document.addEventListener('pointerdown',scrub);
+$('#qrfile').addEventListener('change',e=>{if(e.target.files[0])addQR(e.target.files[0]);e.target.value=''});
 $('#file').addEventListener('change',e=>{if(e.target.files[0])bringBack(e.target.files[0]);e.target.value=''});
 // Each screen has its own address, so Back and bookmarks work
 addEventListener('hashchange',()=>{const v=location.hash.slice(1)||'home';if(VIEWS[v]&&v!==view){view=v;if(state==='ready')draw()}});

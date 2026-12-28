@@ -1,4 +1,3 @@
-@font-face{font-family:'Gasoek One';src:url(fonts/gasoek.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'Montserrat Alternates';src:url(fonts/alternates.woff2) format('woff2');font-weight:500 900;font-display:swap;unicode-range:U+0-20B0,U+20B2-FFFF}
 @font-face{font-family:'Montserrat Alternates';src:url(fonts/alternates-peso.woff2) format('woff2');font-weight:500 900;font-display:swap;unicode-range:U+20B1}
 @font-face{font-family:'Montserrat';src:url(fonts/montserrat.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0-20B0,U+20B2-FFFF}
@@ -129,5 +128,9 @@ input#daily{flex:1;text-align:center;background:none;border:0;padding:0;min-heig
 .nm{align-items:flex-end}.nm label{flex:1;margin:0}.edit .acts2{margin-top:0}.edit>.mute{margin-top:10px}.edit .acts2 .btn{flex:1 1 auto;justify-content:center;padding:0 10px;white-space:nowrap;font-size:.82rem}
 .ico{display:inline-flex;align-items:center;gap:8px}.sp{margin:12px 0 14px}.mail{overflow-wrap:anywhere}.opts{display:grid;gap:4px}.opts button{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 0}.opts b,.opts small{display:block}
 .acts2.trio{display:grid;grid-template-columns:1fr 1fr}.trio .btn{justify-content:center}.trio .btn:first-child{grid-column:1/-1}
-.invbox{display:grid;place-items:center;min-height:200px;margin-bottom:10px}.invbox img{width:100%;max-width:400px;height:auto;border-radius:18px;display:block}.dock.two{display:flex;gap:8px}.dock.two:empty{display:none}.dock.two .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 #payTo textarea{height:84px;min-height:84px}
+.sub.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sub.four button{font-size:.78rem}.sub [aria-pressed=true]:nth-child(4){background:#f6dc74}
+.whos button{display:flex;align-items:center;gap:10px;flex:none;background:var(--card);border-radius:16px;padding:8px 14px 8px 8px;text-align:left}.whos b,.whos small{display:block;white-space:nowrap}.whos .avatar{width:38px;height:38px;font-size:.8rem}.whos [aria-pressed=true]{background:var(--pri);color:var(--on)}.whos [aria-pressed=true] small{color:inherit}
+.invbox{aspect-ratio:3/4;width:100%;max-width:440px;margin:0 auto;border-radius:20px;overflow:hidden;background:var(--card);display:grid;place-items:center;box-shadow:0 0 0 1px var(--well)}.invbox img{width:100%;height:100%;display:block}.invacts{margin:0 auto;width:100%;max-width:440px;min-height:48px}.invacts .btn{flex:1;justify-content:center}
+.payrow{display:flex;gap:16px;align-items:center;margin-top:12px}.payrow>div>*{display:block;overflow-wrap:anywhere}.payrow>div>b{font:600 1.15rem var(--h);margin-bottom:4px}.qrbox{width:124px;height:124px;flex:none;border-radius:16px;overflow:hidden;background:#fff;padding:6px}.qrbox img{width:100%;height:100%;display:block}.qrbox.add{background:none;border:2px dashed var(--mute);display:grid;place-content:center;justify-items:center;gap:3px;font-size:.84rem}
+.swatches{display:flex;gap:10px;margin-top:12px}.swatches button{width:48px;height:48px;border-radius:14px;color:#111;display:grid;place-items:center}
