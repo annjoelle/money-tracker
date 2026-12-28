@@ -215,3 +215,10 @@ textarea{width:100%;border:1.5px solid transparent;border-radius:12px;background
 .cyl{justify-content:center;gap:16px;margin:12px 0 18px}.cyl span{display:flex;align-items:center;gap:6px}.cyl i{width:15px;height:15px;border-radius:50%}
 .flw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.flw button{display:grid;justify-items:center;gap:8px;padding:14px 2px 11px;border-radius:16px;background:var(--card);font-size:.8rem;font-weight:600}.flw i{width:26px;height:26px;border-radius:50%}.flw [aria-pressed=true]{box-shadow:inset 0 0 0 2.500px var(--ink)}
 .wln{display:block;width:100%;height:auto;overflow:visible}.wln polyline{fill:none;stroke:#7fb8d3;stroke-width:2.500;stroke-linejoin:round;stroke-linecap:round}.wln .pt{fill:#7fb8d3;stroke:var(--card);stroke-width:2}.wln .gr0{stroke:var(--well);stroke-width:1;fill:none}.wln g{cursor:pointer}.wln+.ends{margin-top:4px}
+/* v9: stickers, archive, holidays */
+.board{gap:6px}.board button{aspect-ratio:1;border-radius:18px;padding:2px;transition:transform .18s}.board button:active{transform:scale(1.15) rotate(-6deg)}.board svg{width:100%;height:100%;overflow:visible}.board .no{border-radius:18px}
+.pur{display:flex;align-items:center;gap:20px}.pur svg{width:58px;height:58px;overflow:visible;flex:none}.pur b{display:block;font:600 1.9rem/1 var(--h);letter-spacing:-.05em}.pur small{font-size:.8rem}
+.ntr p{display:flex;justify-content:space-between;align-items:baseline;font-size:.92rem}.ntr .bar{background:var(--well)}
+.arl{display:flex;align-items:center;gap:7px;margin:18px auto 0}.arl .ic{width:18px;height:18px}.fil{padding-right:8px;gap:8px}.fil .round{width:40px;height:40px;background:var(--well)}.fil .round .ic{width:18px;height:18px}.fil b{overflow-wrap:anywhere}
+.ncls,.spc{grid-template-columns:1fr}.frm:not(:has([name=ct][value=hol]:checked)) .ncls,.frm:has([name=ct][value=hol]:checked) .spc,.frm:has([name=ct][value=bday]:checked) .spc{display:none}
+@media(max-width:699px){.mon i.pic{display:flex;align-items:center;justify-content:center;line-height:0}}
