@@ -1,6 +1,6 @@
 # Money Tracker
 
-A personal money tracker: one-tap logging, statistics, a spending calendar, budgets, bills, shared subscriptions, lending and installments. It signs in with Google, syncs across devices through Cloud Firestore and works offline. Plain HTML, CSS and JavaScript with nothing to build.
+A personal money tracker: one-tap logging, statistics, a spending calendar, budgets, shared subscriptions, lending and installments. It signs in with Google, syncs across devices through Cloud Firestore and works offline. Plain HTML, CSS and JavaScript with nothing to build.
 
 ## Setup
 
@@ -28,7 +28,7 @@ To use your own Firebase project, replace the config at the top of `app.js`.
 
 ## Privacy
 
-The Firebase config in `app.js` is meant to be public. The rules above are what stop other people reading or writing your data. A copy of your entries stays on each signed-in device until you use **Plan > Account > Sign out**.
+The Firebase config in `app.js` is meant to be public. The rules above are what stop other people reading or writing your data. A copy of your entries stays on each signed-in device until you use **Plan > Accounts > Sign out**.
 
 Names, amounts and shared-plan members live only in your database. Don't commit backup files.
 
