@@ -11,3 +11,23 @@ beach:'<circle cx="86" cy="28" r="12" fill="#ee9c8b"/><path d="M8 74q13-8 26 0t2
 plane:'<path d="M14 62q26-34 52-20t40-24" stroke-dasharray="1 7"/><path d="M106 18L78 24l9 8-1 12 7-7 9 3z" fill="#fff"/><rect x="24" y="48" width="42" height="36" rx="6" fill="#ee9c8b"/><path d="M38 48v-7h14v7M34 48v36M56 48v36"/><path d="M92 86S78 72 78 63a14 14 0 0 1 28 0c0 9-14 23-14 23z" fill="#f7a8c9"/><circle cx="92" cy="63" r="5" fill="#fff"/>',
 house:'<path d="M20 46h52v40H20z" fill="#fff"/><path d="M12 48l34-30 34 30z" fill="#ee9c8b"/><path d="M58 28V16h9v20" fill="#f6b26b"/><path d="M40 86V66a6.500 6.500 0 0 1 13 0v20z" fill="#7fb8d3"/><path d="M26 56h9v9h-9zM58 56h9v9h-9z" fill="#ffd966"/><path d="M84 88l8-34 8 34M88 74h9" /><path d="M80 42h26v20H80z" fill="#cfe5ef"/><path d="M80 62l9-9 7 6 4-4 6 7z" fill="#93c47d"/><path d="M8 88h104"/>'
 };
+// Small stickers for the journal's drawing page. Drawn in a 60 by 60 box.
+const STICK={
+star:'<path d="M30 8l6.800 13.800 15.200 2.200-11 10.700 2.600 15.100L30 42.700l-13.600 7.100 2.600-15.100-11-10.700 15.200-2.200z" fill="#ffd966"/>',
+heart:'<path d="M30 51S9 39 9 24.500A11 11 0 0 1 30 19a11 11 0 0 1 21 5.500C51 39 30 51 30 51z" fill="#f7a8c9"/>',
+flower:'<circle cx="30" cy="17" r="9" fill="#b4a7d6"/><circle cx="42.400" cy="26" r="9" fill="#b4a7d6"/><circle cx="37.600" cy="40.500" r="9" fill="#b4a7d6"/><circle cx="22.400" cy="40.500" r="9" fill="#b4a7d6"/><circle cx="17.600" cy="26" r="9" fill="#b4a7d6"/><circle cx="30" cy="30" r="7.500" fill="#ffd966"/>',
+sunny:'<circle cx="30" cy="30" r="12" fill="#ffd966"/><path d="M30 6v6M30 48v6M6 30h6M48 30h6M13 13l4 4M43 43l4 4M47 13l-4 4M17 43l-4 4"/>',
+cloud:'<path d="M17 45a10.500 10.500 0 0 1 0-21 14 14 0 0 1 26-3 12 12 0 0 1 1 24z" fill="#cfe5ef"/>',
+rainbow:'<path d="M6 45a24 24 0 0 1 48 0z" fill="#ee9c8b"/><path d="M12.500 45a17.500 17.500 0 0 1 35 0z" fill="#ffd966"/><path d="M18.500 45a11.500 11.500 0 0 1 23 0z" fill="#7fb8d3"/><path d="M24.500 45a5.500 5.500 0 0 1 11 0z" fill="#fff"/>',
+moonlit:'<path d="M37 9a22 22 0 1 0 14 31A18.500 18.500 0 0 1 37 9z" fill="#fbe9ae"/><path d="M47 14v8M43 18h8"/>',
+sprig:'<path d="M12 48C8 24 24 10 50 12c2 26-14 40-38 36z" fill="#93c47d"/><path d="M8 52L36 26M22 39v-9M29 33h9"/>',
+cat:'<path d="M13 30V11l10 7q7-2.500 14 0l10-7v19a17 17 0 0 1-34 0z" fill="#f6b26b"/><path d="M23 29v2M37 29v2M28 36h4l-2 2zM30 38q-2.500 4-5.500 1M30 38q2.500 4 5.500 1M8 34l7 1M52 34l-7 1"/>',
+mushroom:'<path d="M23 32h14l2 17a4 4 0 0 1-4 4H25a4 4 0 0 1-4-4z" fill="#fff"/><path d="M8 33a22 23 0 0 1 44 0z" fill="#ee6f6f"/><circle cx="22" cy="23" r="3.500" fill="#fff"/><circle cx="36" cy="18" r="3" fill="#fff"/><circle cx="41" cy="27" r="2.500" fill="#fff"/>',
+coffee:'<path d="M12 25h29v14a12 12 0 0 1-12 12h-5a12 12 0 0 1-12-12z" fill="#fff"/><path d="M41 29h4a5.500 5.500 0 0 1 0 11h-4M21 19q-3-4 0-9M31 19q-3-4 0-9"/><path d="M12 25h29v5H12z" fill="#b98a63"/>',
+sparkle:'<path d="M30 7q3 20 23 23-20 3-23 23-3-20-23-23 20-3 23-23z" fill="#dfdaf1"/>',
+music:'<path d="M22 44V15l24-5v29"/><ellipse cx="16.500" cy="44" rx="6.500" ry="5.500" fill="#7fb8d3"/><ellipse cx="40.500" cy="39" rx="6.500" ry="5.500" fill="#7fb8d3"/>',
+smile:'<circle cx="30" cy="30" r="21" fill="#ffd966"/><path d="M23 24v3M37 24v3M20 34q10 11 20 0"/>',
+yay:'<rect x="4" y="17" width="52" height="26" rx="13" fill="#f7a8c9"/><text x="30" y="35.500">yay!</text>',
+padayon:'<rect x="-10" y="17" width="80" height="26" rx="13" fill="#d3e8c9"/><text x="30" y="35">padayon</text>',
+rest:'<rect x="-6" y="17" width="72" height="26" rx="13" fill="#cfe5ef"/><text x="30" y="35">rest day</text>'
+};

@@ -1,5 +1,6 @@
 /* Life Tracker. Signs in with Google and keeps everything in one Cloud Firestore document:
    users/<your id>/life/main holds small maps (classes, events, tasks, goals...). A removed item is stored as null.
+   users/<your id>/journal/<date> holds that day's words and drawing. Only your own account can open them.
    It reads Money Tracker's months and settings to show what's left for today, and never changes them.
    The config below is meant to be public. Your Firestore security rules protect the data. */
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
@@ -67,7 +68,7 @@ function readMonth(){moneyMonth=today().slice(0,7);stops.push(onSnapshot(doc(fs,
 // The same sum Money Tracker uses for "left to spend today"
 function left(){if(!money.s||!money.m)return null;const g=k=>money.s.find(x=>x.kind===k)?.amt,apart=g('apart')!==0,skip=['Moneylending','Passing Through'];
  return (g('daily')||300)-Object.values(money.m).filter(r=>r&&r.date===today()).reduce((t,r)=>t+(r.t==='xfer'?+r.fee||0:r.t!=='out'?0:!apart?r.amt:skip.includes(r.cat)?0:r.own??r.amt),0)}
-function arrive(){if(state!=='ready'||busy)return;if($('#app').contains(document.activeElement)&&document.activeElement.matches('input')){later=true;return}const y=scrollY,x=$('.wk')?.scrollLeft;draw();scrollTo(0,y);if(x&&$('.wk'))$('.wk').scrollLeft=x}
+function arrive(){if(state!=='ready'||busy)return;if($('#app').contains(document.activeElement)&&document.activeElement.matches('input,textarea')){later=true;return}const y=scrollY,x=$('.wk')?.scrollLeft;draw();scrollTo(0,y);if(x&&$('.wk'))$('.wk').scrollLeft=x}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(later){later=false;arrive()}},300));
 const status=()=>{const e=$('#st');if(e)e.textContent=!navigator.onLine?'Offline, saved on this device':pend?'Saving…':set().mantra||'One thing at a time'};
 addEventListener('online',status);addEventListener('offline',status);
@@ -126,7 +127,7 @@ function clock(){
  // Sleep before and after midnight is drawn as one piece
  const n0=ev.find(e=>e.id==='nap0'&&e.s===0),n1=ev.find(e=>e.id==='nap1'),arcs=n0&&n1?[{...n1,e:1440+n0.e,both:n0.key},...ev.filter(e=>e!==n0&&e!==n1)]:ev;
  const segs=arcs.map(e=>{let a=e.s+13,b=e.e-13;if(b-a<4){const m=(e.s+e.e)/2;a=m-2;b=m+2}
-  return `<path class="seg2 ${S.sel&&(S.sel===e.key||S.sel===e.both)?'sel':''}" data-a="arc" data-v="${esc(e.key)}" tabindex="0" role="button" aria-label="${esc(e.n)}, ${tm(e.nap?e.b:e.s)} to ${tm(e.nap?e.w:e.e)}" d="${block(a,b)}" style="--c:${e.nap?NAP:col(e)}"/>`}).join('');
+  return `<path class="seg2 ${S.sel&&(S.sel===e.key||S.sel===e.both)?'sel':''}" data-a="arc" data-v="${esc(e.key)}" tabindex="0" role="button" aria-label="${esc(e.n)}, ${tm(e.nap?e.b:e.s)} to ${tm(e.nap?e.w:e.e)}" d="${block(a,b)}" style="--c:${e.nap?NAP:e.ready?C(e.a)[2]:C(e.a)[1]}"/>`}).join('');
  const b=spot(now,RING),s=ev.find(e=>e.key===S.sel),cur=ev.filter(e=>e.s<=now&&e.e>now).pop(),nx=ev.filter(e=>e.s>now).sort((x,y)=>x.s-y.s)[0];
  const mid=s?face(pict(s),hueOf(s),tm(s.nap?s.b:s.s),`<b class="sm">${esc(s.n)}</b>`,'until '+tm(s.nap?s.w:s.e)):nx?face(pict(nx),hueOf(nx),tm(now),`<b>${units(nx.s-now)}</b>`,nx.ready?'to get ready':'to '+esc(nx.nap?'bedtime':nx.n)):face(cur?.nap?'moon':'sun',cur?.nap?NAP:SP.err[1],tm(now),`<b class="sm">${cur?.nap?'Time to rest':'Free time'}</b>`,'');
  const key=[...new Map(ev.map(e=>e.nap?['Sleep',[NAP,'moon']]:e.a==='us'?['Us',[PINK[1],'heart']]:[SP[up(e.a)][0],[C(e.a)[1],SP[up(e.a)][3]]])).entries()];
@@ -165,10 +166,89 @@ const plans=(a,pic,l='Add a plan')=>{const x=ahead(e=>e.a===a&&!e.x,6),f=x[0];re
 const hue=(c,i)=>HUE.includes(c.c)?c.c:HUE[i%HUE.length],classes=()=>list('cls').sort((a,b)=>Math.min(...a.d)-Math.min(...b.d)||a.s-b.s).map((c,i)=>({...c,c:hue(c,i)}));
 const nextOf=c=>{const T=today(),n=nowM();for(let i=0;i<8;i++){const d=plus(T,i),e=events(d).find(e=>e.id===c.id&&!e.ready&&!e.off);if(e&&(i||e.e>n))return i?near(d):e.s<=n?'Now':'Today'}return ''};
 const FEEL=[['Rested','sun','#93c47d'],['Okay','leaf','#f3c74f'],['Tired','moon','#ee8f7d']];
-function sleepTab(){const T=today(),s=sleep(),n=night(T),w0=monday(T),v=D.slg?.[T];
- return `<button class="bigc napc" style="--k:${NAP}" data-a="eSleep"><span><span class="n">${nap(n)}</span><b>${tm(n.b).replace(' ','\u00a0')} to ${tm(n.w).replace(' ','\u00a0')}</b><small>Tonight. Tap to change.</small></span><svg viewBox="0 0 120 80" aria-hidden="true"><path d="M80 12a26 26 0 1 0 24 33 21 21 0 0 1-24-33z" fill="#fbe9ae"/><circle cx="26" cy="24" r="3" fill="#fff"/><circle cx="42" cy="52" r="2" fill="#fff"/><circle cx="16" cy="60" r="2.500" fill="#fff"/><circle cx="50" cy="14" r="2" fill="#fff"/></svg></button>
- <div class="sec"><h2>How did you sleep?</h2></div><div class="feel">${FEEL.map(([l,i,c],k)=>`<button data-a="feel" data-v="${T}|${k+1}" style="--c:${c}" aria-pressed="${v===k+1}">${ic(i)}<b>${l}</b></button>`).join('')}</div>
- <div class="sec"><h2>This week</h2></div><div class="nights">${DAYS.map((d,i)=>{const x=plus(w0,i),f=FEEL[(D.slg?.[x]||0)-1],p=night(plus(x,-1)),h=(((p.w-p.b)%1440+1440)%1440||1440)/60;return `<button ${x>T?'disabled':`data-a="feelN" data-v="${x}"`} class="${x===T?'now':''}" aria-label="${LONG[i]}, ${f?f[0]:'not noted'}"><span><i style="height:${Math.min(100,h/10*100)}%;background:${f?f[2]:`color-mix(in srgb,${NAP} 45%,var(--card))`}">${f?ic(f[1]):''}</i></span>${d[0]}</button>`}).join('')}</div>`}
+
+/* ---- stats: this week, or the last 30 days ---- */
+const nb=s=>s.replace(' ','\u00a0'),span=()=>{const T=today();return S.rg==='m'?Array.from({length:30},(_,i)=>plus(T,i-29)):DAYS.map((_,i)=>plus(monday(T),i))};
+const pickSpan=()=>`<div class="seg" style="--n:2;--i:${S.rg==='m'?1:0}"><button data-a="rg" data-v="" aria-pressed="${S.rg!=='m'}">This week</button><button data-a="rg" data-v="m" aria-pressed="${S.rg==='m'}">30 days</button></div>`;
+const tiles3=x=>`<div class="stt">${x.map(([v,l])=>`<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div>`;
+// One bar per day. f gives a height from 0 to 1, the words shown when it is tapped, and an optional icon.
+const chart=(c,f,o={})=>{const d=span(),T=today(),m=S.rg==='m';return `<div class="cht ${m?'m':''}" style="--k:${c}">${d.map(x=>{const q=x<=T?f(x):null;return `<button data-a="${o.act||'tip'}" data-v="${o.act?x:esc(nice(x)+': '+(q?.t||'nothing noted'))}" ${x>T?'disabled':''} title="${esc(nice(x)+(q?.t?': '+q.t:''))}" aria-label="${esc(nice(x)+': '+(q?.t||'nothing noted'))}" class="${x===T?'now':''}"><span>${q?.h!=null?`<i class="${q.soft?'soft':''}" style="height:${Math.max(4,Math.min(100,q.h*100))}%">${!m&&q.i?ic(q.i):''}</i>`:''}</span>${m?'':DAYS[dow(x)][0]}</button>`}).join('')}${o.goal!=null?`<em style="--y:${Math.min(1,o.goal)}"></em>`:''}</div>${m?`<p class="ends"><span>${day(d[0]).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span><span>Today</span></p>`:''}`};
+const avg=x=>x.length?x.reduce((a,b)=>a+b,0)/x.length:null;
+
+/* ---- sleep tab ---- */
+// A night belongs to the morning you wake up on
+const lenOf=n=>((n.w-n.b)%1440+1440)%1440||1440,slept=d=>D.slh?.[d]?lenOf(D.slh[d]):null,aim=d=>lenOf(night(plus(d,-1)));
+const feelRow=(d)=>`<div class="feel">${FEEL.map(([l,i,c],k)=>`<button data-a="feel" data-v="${d}|${k+1}" style="--c:${c}" aria-pressed="${D.slg?.[d]===k+1}">${ic(i)}<b>${l}</b></button>`).join('')}</div>`;
+const nightCard=(d,l='Last night')=>{const h=slept(d),n=D.slh?.[d];return `<button class="nx nightc" style="--k:${NAP}" data-a="eNight" data-v="${d}"><span class="badge">${ic('moon')}</span><span><b>${h?dur(h):'Add my sleep hours'}</b><small>${l}${h?', '+nb(tm(n.b))+' to '+nb(tm(n.w)):''}</small></span>${ic(h?'pen':'plus')}</button>`};
+function sleepTab(){const T=today(),n=night(T),x=span().filter(d=>d<=T&&slept(d)),h=x.map(slept),bed=avg(x.map(d=>{const b=D.slh[d].b;return b<720?b+1440:b})),up=avg(x.map(d=>D.slh[d].w)),goal=avg(span().map(aim));
+ return `${nightCard(T)}<div class="sec"><h2>How did you sleep?</h2></div>${feelRow(T)}
+ <div class="sec"><h2>Your sleep</h2></div>${pickSpan()}<div class="card sts">${h.length?tiles3([[dur(Math.round(avg(h))),'Average'],[tm(Math.round(bed/5)*5),'Usual bedtime'],[tm(Math.round(up/5)*5),'Usual wake-up']]):'<p class="mute">Add your hours each morning to see your average here.</p>'}
+ ${chart(NAP,d=>{const s=slept(d),f=FEEL[(D.slg?.[d]||0)-1];return{h:(s||0)/720,t:s?dur(s)+(f?', '+f[0].toLowerCase():''):f?f[0].toLowerCase():'',i:s&&f?f[1]:''}},{act:'feelN',goal:goal/720})}<p class="lgd"><i class="dash"></i>Your plan, ${dur(Math.round(goal))}</p></div>
+ <div class="sec"><h2>Tonight</h2></div><button class="bigc napc" style="--k:${NAP}" data-a="eSleep"><span><span class="n">${nap(n)}</span><b>${nb(tm(n.b))} to ${nb(tm(n.w))}</b><small>Your sleep schedule. Tap to change.</small></span><svg viewBox="0 0 120 80" aria-hidden="true"><path d="M80 12a26 26 0 1 0 24 33 21 21 0 0 1-24-33z" fill="#fbe9ae"/><circle cx="26" cy="24" r="3" fill="#fff"/><circle cx="42" cy="52" r="2" fill="#fff"/><circle cx="16" cy="60" r="2.500" fill="#fff"/><circle cx="50" cy="14" r="2" fill="#fff"/></svg></button>`}
+
+/* ---- routine stats ---- */
+const dueOn=(h,d)=>!h.d?.length||h.d.includes(dow(d)),did=(h,d)=>(D.rt?.[h.id+'_'+monday(d)]||[]).includes(dow(d));
+function rtnStats(){const T=today(),R=routines(),first=Object.entries(D.rt||{}).filter(([,v])=>v?.length).map(([k,v])=>plus(k.slice(k.lastIndexOf('_')+1),Math.min(...v))).sort()[0];
+ // Counting starts on your first tick, and today only counts once something is ticked
+ const ds=span().filter(d=>d<=T&&first&&d>=first),of=h=>{const x=ds.filter(d=>dueOn(h,d)&&(d<T||did(h,d)));return[x.filter(d=>did(h,d)).length,x.length]};
+ const all=R.map(h=>({h,q:of(h)})),n=all.reduce((s,x)=>s+x.q[0],0),m=all.reduce((s,x)=>s+x.q[1],0),wk=DAYS.map((_,i)=>ds.filter(d=>dow(d)===i).reduce((s,d)=>s+R.filter(h=>dueOn(h,d)&&did(h,d)).length,0)),top=wk.indexOf(Math.max(...wk));
+ return `<div class="sec"><h2>How it’s going</h2></div>${pickSpan()}<div class="card sts">${n?tiles3([[Math.round(n/m*100)+'%','Done'],[String(n),n===1?'Tick':'Ticks'],[DAYS[top],'Best day']]):'<p class="mute">Tick a routine to start your stats.</p>'}
+ ${chart(SP.per[1],d=>{const x=R.filter(h=>dueOn(h,d)),k=x.filter(h=>did(h,d)).length;return x.length?{h:k?k/x.length:null,t:k+' of '+x.length+' done'}:{t:'no routines'}})}
+ ${n?`<div class="rst">${all.map(({h,q})=>`<div style="--c:${HUE.includes(h.c)?h.c:HUE[2]}"><span class="badge" style="background:var(--c)">${ic(ICONS.includes(h.i)?h.i:'star')}</span><span><b>${esc(h.n)}</b><small>${q[1]?q[0]+' of '+q[1]+(q[1]===1?' day':' days'):'No days yet'}</small><span class="bar"><i style="width:${q[1]?q[0]/q[1]*100:0}%"></i></span></span></div>`).join('')}</div>`:''}</div>`}
+
+/* ---- journal ---- */
+const MOOD=[['Rough','#ee8f7d'],['Low','#f6b26b'],['Okay','#ffd966'],['Good','#93c47d'],['Great','#7fb8d3']];
+const RATE={m:['Mood',MOOD.map(x=>x[0]),'#93c47d'],a:['Anxiety',['Calm','A little','Some','A lot','Very high'],'#b4a7d6'],e:['Energy',['Empty','Low','Okay','Good','Full'],'#ffd966']};
+const jr=d=>D.jr?.[d]||{},jday=()=>S.jd||today();
+const faces=d=>`<div class="faces">${MOOD.map(([l,c],k)=>`<button data-a="rate" data-v="${d}|m|${k+1}" style="--c:${c}" aria-pressed="${jr(d).m===k+1}">${ic('m'+(k+1))}<small>${l}</small></button>`).join('')}</div>`;
+const scale=(d,k)=>{const[n,l,c]=RATE[k],v=jr(d)[k]||0;return `<div class="scl" style="--c:${c}"><p><b>${n}</b><small>${v?l[v-1]:'Tap to rate'}</small></p><div>${l.map((x,i)=>`<button data-a="rate" data-v="${d}|${k}|${i+1}" class="${i<v?'on':''}" aria-pressed="${v===i+1}" aria-label="${n}: ${x}"><i style="--h:${i+1}"></i></button>`).join('')}</div></div>`};
+let J={d:'',x:'',o:[],ready:0},jOff=null,jT=0;
+const jRef=d=>doc(fs,'users',user.uid,'journal',d);
+function openDay(d){flushJ();jOff?.();J={d,x:'',o:[],ready:0};const mine=J;
+ jOff=onSnapshot(jRef(d),{includeMetadataChanges:true},s=>{if(J!==mine||J.dirty||drawing())return;if(s.metadata.fromCache&&!s.exists()&&navigator.onLine)return;const v=s.data()||{},same=J.ready&&J.x===(v.x||'')&&JSON.stringify(J.o)===JSON.stringify(v.o||[]);if(same)return;J.x=v.x||'';J.o=v.o||[];J.ready=1;arrive()},()=>say('Couldn’t open this page of your journal.'))}
+const saveJ=()=>{J.dirty=1;clearTimeout(jT);jT=setTimeout(flushJ,900)};
+// Words and drawings go in that day's own page. The main document only notes that there is something to see.
+function flushJ(){clearTimeout(jT);if(!J.dirty||!user)return;J.dirty=0;const{d,x,o}=J;setDoc(jRef(d),{x,o,at:Date.now()},{mergeFields:['x','o','at'].map(k=>new FieldPath(k))}).catch(failed);
+ const q=jr(d),n=clean({...q,t:x.trim()?1:'',p:o.length?1:''});if(q.t!==n.t||q.p!==n.p)put([['jr',d],n]);const e=$('#jst');if(e)e.textContent='Saved'}
+const ASK=['What made you smile?','What felt heavy today?','One small win','What do you want to remember?','What are you grateful for?','Who did you talk to?','What does tomorrow need?'];
+function journalTab(){const T=today(),d=jday(),w=monday(d);if(J.d!==d)openDay(d);
+ const x=span().filter(q=>q<=T),mean=k=>{const v=avg(x.map(q=>jr(q)[k]).filter(Boolean));return v?RATE[k][1][Math.round(v)-1]:'–'},some=x.some(q=>jr(q).m||jr(q).a||jr(q).e);
+ return `<div class="jwk"><button class="round" data-a="jd" data-v="${plus(w,-7)}" aria-label="Week before">${ic('left')}</button><div>${DAYS.map((l,i)=>{const q=plus(w,i),m=jr(q).m;return `<button data-a="jd" data-v="${q}" ${q>T?'disabled':''} aria-pressed="${q===d}" aria-label="${nice(q)}${m?', '+MOOD[m-1][0]:''}"><small>${l[0]}</small><i style="${m?`background:${MOOD[m-1][1]};color:#111`:''}">${m?ic('m'+m):day(q).getDate()}</i></button>`}).join('')}</div><button class="round" data-a="jd" data-v="${plus(w,7)>T?T:plus(w,7)}" ${plus(w,7)>T?'disabled':''} aria-label="Week after">${ic('right')}</button></div>
+ <div class="jcols"><div><section class="card"><h2>${d===T?'How are you today?':'How was '+(d===plus(T,-1)?'yesterday':nice(d))+'?'}</h2>${faces(d)}${scale(d,'a')}${scale(d,'e')}</section>${nightCard(d,d===T?'Last night':'The night before')}</div>
+ <div><section class="card jt"><div class="row"><h2>In a few words</h2><small id="jst"></small></div><textarea id="jx" rows="5" maxlength="4000" ${J.ready?'':'disabled'} aria-label="Journal entry" placeholder="${J.ready?ASK[(gap('2026-01-01',d)%7+7)%7]:'Opening…'}">${esc(J.x)}</textarea></section>
+ <button class="jpg" data-a="studio" ${J.ready?'':'disabled'} aria-label="Open my drawing page">${J.o.length?page(J.o):`<span>${ic('palette')}<b>Draw something</b><small>Doodle and add stickers</small></span>`}</button></div></div>
+ <div class="sec"><h2>Your check-ins</h2></div>${pickSpan()}<div class="card sts">${some?'':'<p class="mute">Rate your day to see your patterns here.</p>'}${Object.entries(RATE).map(([k,[n,l,c]])=>`<div class="trend"><p><b>${n}</b><small>${mean(k)==='–'?'Nothing yet':'Usually '+mean(k).toLowerCase()}</small></p>${chart(c,q=>{const v=jr(q)[k];return v?{h:v/5,t:n+', '+l[v-1].toLowerCase()}:null})}</div>`).join('')}</div>`}
+
+/* ---- drawing page: lines and stickers in one list, bottom to top, on a 640 by 800 sheet ---- */
+const INKS=['#111111','#ee6f6f','#f6b26b','#ffd966','#93c47d','#7fb8d3','#b4a7d6','#f7a8c9'],NIB=[6,14,30];
+let P={t:'pen',c:INKS[0],w:0,sel:-1,back:[]};const drawing=()=>G.open&&G.classList.contains('studio');
+const pts=s=>s.split(' ').map(Number),line=a=>{if(a.length<4)return `M${a[0]} ${a[1]}h.1`;let d=`M${a[0]} ${a[1]}`;for(let i=2;i<a.length-2;i+=2)d+=`Q${a[i]} ${a[i+1]} ${(a[i]+a[i+2])/2} ${(a[i+1]+a[i+3])/2}`;return d+`L${a.at(-2)} ${a.at(-1)}`};
+const stick=n=>{const s=STICK[n],a=s||ART[n]||'',b=s?'scale(2.4) translate(-30 -30)':'scale(1.7) translate(-60 -48)';return `<g transform="${b}"><g class="halo">${a}</g><g class="art3">${a}</g></g>`};
+const item=(o,i,on)=>o.p?`<path class="ink" d="${line(pts(o.p))}" style="stroke:${INKS.includes(o.c)?o.c:INKS[0]};stroke-width:${+o.w||6}"/>`:`<g class="stk ${on?'on':''}" data-sk="${i}" transform="translate(${+o.x||0} ${+o.y||0}) rotate(${+o.r||0}) scale(${+o.z||1})">${on?'<circle class="halo2" r="92"/>':''}${stick(o.n)}</g>`;
+const page=(o,id='')=>`<svg class="paper" ${id} viewBox="0 0 640 800" aria-hidden="${!id}">${o.map((x,i)=>item(x,i,id&&i===P.sel)).join('')}</svg>`;
+const repaint=()=>{const e=$('#paper');if(e)e.innerHTML=J.o.map((x,i)=>item(x,i,i===P.sel)).join('')};
+const keep=()=>{P.back.push(JSON.stringify(J.o));if(P.back.length>40)P.back.shift()};
+const touched=()=>{repaint();tools();saveJ()};
+function tools(){const e=$('#tools');if(!e)return;const x=$('.tray')?.scrollLeft||0,on=P.t==='stk'&&J.o[P.sel],b=(a,v,i,l,dis)=>`<button class="round" data-a="${a}" data-v="${v}" aria-label="${l}" title="${l}" ${dis?'disabled':''}>${ic(i)}</button>`;
+ e.innerHTML=`<div class="tb"><div class="seg" style="--n:3;--i:${['pen','rub','stk'].indexOf(P.t)}">${[['pen','pen','Pen'],['rub','eraser','Eraser'],['stk','star','Stickers']].map(([k,i,l])=>`<button data-a="tool" data-v="${k}" aria-pressed="${P.t===k}" aria-label="${l}">${ic(i)}</button>`).join('')}</div>${b('undoP','','undo','Undo',!P.back.length)}${b('clearP','','trash','Clear the page',!J.o.length)}</div>
+ ${P.t==='pen'?`<div class="inks">${INKS.map((c,i)=>`<button data-a="ink" data-v="${c}" style="background:${c}" aria-pressed="${P.c===c}" aria-label="Colour ${i+1}"></button>`).join('')}</div><div class="nibs">${NIB.map((w,i)=>`<button data-a="nib" data-v="${i}" aria-pressed="${P.w===i}" aria-label="${['Thin','Medium','Thick'][i]}"><i style="width:${[5,11,20][i]}px;height:${[5,11,20][i]}px"></i></button>`).join('')}</div>`:P.t==='rub'?'<p class="mute">Rub over a line to remove it.</p>':`${on?`<div class="tb sk">${b('sk','small','minus','Smaller')}${b('sk','big','plus','Bigger')}${b('sk','turn','turn','Turn')}${b('sk','top','up','Bring to front')}${b('sk','del','trash','Remove sticker')}</div>`:`<p class="mute">${J.o.some(o=>o.n)?'Tap a sticker on the page to change it.':'Tap one to add it, then drag it around.'}</p>`}<div class="tray">${[...Object.keys(STICK),...Object.keys(ART)].map(n=>`<button data-a="addS" data-v="${n}" aria-label="Sticker: ${n}"><svg viewBox="-90 -90 180 180">${stick(n)}</svg></button>`).join('')}</div>`}`;
+ if($('.tray'))$('.tray').scrollLeft=x}
+// Drawing with a finger, pen or mouse
+let pd=null;const sheet=e=>{const r=$('#paper').getBoundingClientRect(),q=(v,m)=>Math.max(0,Math.min(m,Math.round(v)));return[q((e.clientX-r.left)/r.width*640,640),q((e.clientY-r.top)/r.height*800,800)]};
+const hits=(o,x,y)=>{const a=pts(o.p),m=16+o.w/2;for(let i=0;i<a.length;i+=2){const n=i+2<a.length?i+2:i,dx=a[n]-a[i],dy=a[n+1]-a[i+1],k=dx||dy?Math.max(0,Math.min(1,((x-a[i])*dx+(y-a[i+1])*dy)/(dx*dx+dy*dy))):0;if(Math.hypot(x-a[i]-k*dx,y-a[i+1]-k*dy)<m)return true}return false};
+const rub=(x,y)=>{const n=J.o.filter(o=>!(o.p&&hits(o,x,y)));if(n.length<J.o.length){if(!pd.kept){keep();pd.kept=1}J.o=n;repaint()}};
+document.addEventListener('pointerdown',e=>{const s=e.target.closest?.('#paper');if(!s||pd||e.button)return;e.preventDefault();const[x,y]=sheet(e);pd={id:e.pointerId,x,y};
+ if(P.t==='pen'){if(JSON.stringify(J.o).length>700000){pd=null;return say('This page is full. Tomorrow has a new one.')}pd.a=[x,y];const n=document.createElementNS('http://www.w3.org/2000/svg','path');n.setAttribute('class','ink');n.style.stroke=P.c;n.style.strokeWidth=NIB[P.w];n.setAttribute('d',line(pd.a));s.append(n);pd.el=n}
+ else if(P.t==='rub')rub(x,y);
+ else{const g=e.target.closest('[data-sk]');P.sel=g?+g.dataset.sk:-1;if(g){pd.o=J.o[P.sel];pd.ox=pd.o.x;pd.oy=pd.o.y}repaint();tools()}});
+document.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id||!$('#paper'))return;
+ if(pd.a){for(const q of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const[x,y]=sheet(q),a=pd.a;if(Math.hypot(x-a.at(-2),y-a.at(-1))>=4)a.push(x,y)}pd.el.setAttribute('d',line(pd.a))}
+ else{const[x,y]=sheet(e);if(P.t==='rub')rub(x,y);else if(pd.o){if(!pd.kept){keep();pd.kept=1;J.o[P.sel]=pd.o={...pd.o}}pd.o.x=Math.max(0,Math.min(640,pd.ox+x-pd.x));pd.o.y=Math.max(0,Math.min(800,pd.oy+y-pd.y));repaint()}}});
+const lifted=e=>{if(!pd||e.pointerId!==pd.id)return;const q=pd;pd=null;hush=performance.now()+120;if(q.a){keep();J.o=[...J.o,{p:q.a.join(' '),c:P.c,w:NIB[P.w]}];touched()}else if(q.kept)touched()};
+document.addEventListener('pointerup',lifted);document.addEventListener('pointercancel',lifted);
+document.addEventListener('input',e=>{if(e.target.id!=='jx')return;J.x=e.target.value;$('#jst').textContent='Saving…';saveJ()});
+addEventListener('pagehide',()=>flushJ());
+
 const IN={
  school:[['plan','To-do',()=>todos('school')],
   ['backpack','Classes',()=>`<div class="tiles w">${classes().map(c=>`<button class="card2 cl" style="--k:${c.c};--c:${c.c}" data-a="cls" data-v="${c.id}"><span class="row"><span class="badge" style="background:${c.c}">${ic(cic(c))}</span><em>${nextOf(c)}</em></span><b>${esc(c.n)}</b><small>${tm(c.s)} to ${tm(c.e)}${c.r?', '+esc(c.r):c.m==='online'?', online':''}</small><span class="wkd">${DAYS.map((d,i)=>`<i class="${c.d.includes(i)?'on':''}">${d[0]}</i>`).join('')}</span></button>`).join('')}</div>${addb('Add a class','nCls')}`],
@@ -178,8 +258,8 @@ const IN={
   ['briefcase','Projects',()=>{const x=list('pj').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));return `${x.length?'':`<div class="hero2" style="--k:${SP.work[1]}">${art('work')}<p>Big things feel lighter in small steps.</p></div>`}<div class="tiles w">${x.map((p,i)=>`<button class="card2" style="--k:${HUE[(i+4)%HUE.length]};--c:${HUE[(i+4)%HUE.length]}" data-a="ck" data-v="pj_${p.id}"><b>${esc(p.n)}</b>${p.due?`<small>Due ${dueT(p)}</small>`:''}${prog(p)||'<small class="lnk">+ Add the first step</small>'}</button>`).join('')}</div>${addb('Add a project','nPj')}`}],
   ['week','Dates',()=>plans('work','work','Add a date')]],
  per:[['plan','To-do',()=>todos('me')],
-  ['leaf','Routines',()=>`<div class="tiles w2">${routines().map(habit).join('')}</div>${addb('Add a routine','nRtn')}`],
-  ['moon','Sleep',sleepTab],
+  ['leaf','Routines',()=>`<div class="tiles w2">${routines().map(habit).join('')}</div>${addb('Add a routine','nRtn')}${rtnStats()}`],
+  ['moon','Sleep',sleepTab],['journal','Journal',journalTab],
   ['heart','Us',()=>{const T=today(),n=nowM();let c=null;for(let i=0;i<8&&!c;i++)c=events(plus(T,i)).find(e=>e.a==='us'&&(i||e.e>n));return `${c?`<button class="nx" style="width:100%;text-align:left;--k:${PINK[1]};margin-bottom:10px" data-a="eEv" data-v="${c.id}"><span class="badge">${ic(c.i)}</span><span><b>${esc(c.n)}</b><small>${c.d===T?'':near(c.d)+', '}${tm(c.s)}</small></span></button>`:''}${plans('us','beach','Add a plan together')}<div class="sec"><h2>To-do</h2></div>${todos('us')}`}]],
  fun:[['sparkles','New',()=>`<div class="hero2 newc" style="--k:${SP.fun[1]}">${art('fun')}<p>Something new</p><p class="nt">${NEW[(set().nw||0)%NEW.length]}</p><div class="acts2"><button class="btn" data-a="addnew">I’ll try it</button><button class="btn soft" data-a="swap">Another</button></div></div>`],
   ['plan','To-do',()=>todos('fun')],['people','Plans',()=>plans('fun','fun')],
@@ -212,6 +292,7 @@ today(){
  <div class="cols"><div>${clock()}</div><div class="stack" style="gap:24px">
  <section><div class="head"><h2>Next</h2></div>${n?`<button class="nx" style="width:100%;text-align:left;--k:${C(n.a)[1]}" data-a="${n.c?'chg':'eEv'}" data-v="${n.c?n.id+'_'+n.d:n.id}"><span class="badge">${ic(n.i)}</span><span><b>${esc(n.n)}</b><small>${when}</small></span></button>${n.c&&n.k===0?`<div class="duo">${n.onl&&n.c.l?`<button data-a="go" data-v="${esc(n.c.l)}">${ic('screen')}Join</button>`:`<button data-a="bag">${ic('backpack')}Bag check</button>`}<button data-a="chg" data-v="${n.id}_${n.d}">${ic('sparkles')}Changed?</button></div>`:''}`:`<button class="nx" style="width:100%;text-align:left;--k:${SP.per[1]}" data-a="add"><span class="badge">${ic('couch-and-lamp')}</span><span><b>Nothing planned</b><small>Tap to add something</small></span></button>`}${sp.length?`<div class="lis" style="margin-top:8px">${sp.map(e=>li(e.a,evi(e),e.n,'All day','','eEv',e.id)).join('')}</div>`:''}</section>
  <section><div class="head"><h2>Just one thing</h2></div>${t?`<div class="one" ${pool.length>1?'data-swipe="'+k+'|'+pool.length+'"':''} style="--k:${C(t.a)[1]}"><button class="hit" data-a="tick" data-v="${t.id}" aria-label="Tick ${esc(t.t)}"><span class="box">${ic('check')}</span></button><button class="tx" style="flex:1;text-align:left" data-a="eTask" data-v="${t.id}"><b>${esc(t.t)}</b>${t.f?`<small>First: ${esc(t.f)}</small>`:near(t.due)?`<small>${dueT(t)}</small>`:''}</button></div>${pool.length>1?`<div class="pips">${pool.map((x,j)=>`<button data-a="one" data-v="${j}" aria-pressed="${j===k}" aria-label="Task ${j+1} of ${pool.length}"><i></i></button>`).join('')}</div>`:''}`:`<div class="one" style="--k:${SP.per[1]}"><span><b>All clear</b><small>Rest is allowed.</small></span>${badge('me','sun')}</div>`}${old?`<button class="link small" style="margin-top:12px" data-a="sort">${old} left from before</button>`:''}</section>
+ ${jr(t0).m?'':`<section><div class="head"><h2>How are you today?</h2></div>${faces(t0)}</section>`}
  <section><div class="jump">${Object.entries(SP).map(([k,a])=>`<button data-a="peek" data-v="${k}" aria-expanded="${S.peek===k}" aria-label="${a[0]}"><span style="${tile(k)}">${ic(a[3])}</span>${a[0]}</button>`).join('')}</div>${S.peek?peek(S.peek):''}</section></div></div>`},
 week(){
  const w0=plus(monday(today()),S.off*7),ds=DAYS.map((_,i)=>plus(w0,i)),T=today(),dim=e=>S.flt&&up(e.a)!==S.flt?'dim':'';
@@ -253,8 +334,8 @@ function draw(enter){
  $('#app').innerHTML=head()+V[S.tab]();$('#app').classList.toggle('enter',!!enter);nav();status()}
 
 /* ---- dialogs and forms ---- */
-const G=$('#dlg'),open=(t,b,stay)=>{document.body.append(toast);G.innerHTML=`<div class="dh"><h2>${esc(t)}</h2>${stay?'':`<button class="round" data-a="close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</div><div class="body">${b}</div>`;G.dataset.stay=stay?1:'';if(!G.open)G.showModal()};
-G.addEventListener('close',()=>document.body.append(toast));G.addEventListener('cancel',e=>{if(G.dataset.stay)e.preventDefault()});
+const G=$('#dlg'),open=(t,b,stay)=>{document.body.append(toast);G.classList.remove('studio');G.innerHTML=`<div class="dh"><h2>${esc(t)}</h2>${stay?'':`<button class="round" data-a="close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</div><div class="body">${b}</div>`;G.dataset.stay=stay?1:'';if(!G.open)G.showModal()};
+G.addEventListener('close',()=>{document.body.append(toast);if(G.classList.contains('studio')){G.classList.remove('studio');pd=null;flushJ();draw()}});G.addEventListener('cancel',e=>{if(G.dataset.stay)e.preventDefault()});
 const opt=(a,v,i,c,t,u)=>`<button class="opt" data-a="${a}" data-v="${esc(v)}"><span class="badge" style="background:${c};color:#111">${ic(i)}</span><span><b>${esc(t)}</b>${u?`<small>${esc(u)}</small>`:''}</span></button>`;
 const field=([k,l,t,v,o])=>t==='pick'?`<div>${l}<div class="pk">${o.map(x=>`<label><input type="radio" name="${k}" value="${x}" ${x===v?'checked':''} aria-label="${x[0]==='#'?'Colour '+(o.indexOf(x)+1):x.replace(/-/g,' ')}"><span ${x[0]==='#'?`style="background:${x}"`:''}>${x[0]==='#'?'':ic(x)}</span></label>`).join('')}</div></div>`:t==='days'?`<div>${l}<div class="dys">${DAYS.map((d,i)=>`<label><input type="checkbox" name="${k}" value="${i}" ${(v||[]).includes(i)?'checked':''} aria-label="${LONG[i]}"><span>${d.slice(0,2)}</span></label>`).join('')}</div></div>`:t==='sw'?`<label class="sw"><b>${l}</b><input type="checkbox" name="${k}" value="1" ${v?'checked':''}><i></i></label>`:t==='cats'?`<div>${l}<div class="kinds">${Object.entries(CAT).map(([x,[n,i]])=>`<label><input type="radio" name="${k}" value="${x}" ${x===v?'checked':''}><span>${ic(i)}${n}</span></label>`).join('')}</div></div>`:t==='box'?`<div class="two ${k}">${l.map(field).join('')}</div>`:t==='two'?`<div class="two">${l.map(field).join('')}</div>`:`<label>${l}${t==='select'?`<select name="${k}">${Object.entries(o).map(([x,y])=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(y)}</option>`).join('')}</select>`:`<input name="${k}" type="${t}" value="${esc(v??'')}" ${o||''} autocomplete="off">`}</label>`;
 let onSave=null,onDel=null;
@@ -339,7 +420,7 @@ document.addEventListener('keydown',e=>{const s={ArrowRight:15,ArrowUp:15,ArrowL
 const A={
  theme(){const m=isDark()?'light':'dark';localStorage.setItem('life-theme',m);paint(m);draw()},
  async full(){try{await(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())}catch{say('Full screen isn’t available here.')}},
- enter,async leave(){G.close();stops.forEach(f=>f());stops=[];await signOut(auth)},
+ enter,async leave(){flushJ();G.close();stops.forEach(f=>f());stops=[];await signOut(auth)},
  tab(v){S={...S,tab:v,peek:'',dayo:'',sp:'',sel:'',off:0,mo:0,md:'',all:false};draw(1);top0()},peek(v){S.peek=S.peek===v?'':v;draw();if(S.peek){rise('.peek');$('.peek').scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'})}},space(v){S={...S,tab:'spaces',sp:v,in:0,all:false};draw();top0()},in(v){S.in=+v;S.all=false;draw()},all(){S.all=true;draw()},
  wk(v){S.wk=v;draw();if(v==='grid'){const w=$('.wk'),on=$('.hd.on');if(on&&!S.cp)w.scrollLeft=on.offsetLeft-70;if(S.cp)A.fit()}},off(v){if(S.wk==='month'){S.mo+=+v;S.md=''}else S.off+=+v;draw()},cp(){S.cp=!S.cp;localStorage.setItem('life-cp',S.cp?1:0);draw();if(S.cp)A.fit()},fit(){$('.wk')?.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})},md(v){S.md=v;draw();if(innerWidth<700)$('.mside').scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'})},mDate(v){fEv(null,{d:v,a:S.flt&&S.flt!=='per'?S.flt:'me'})},mDue(v){fTask(null,S.flt&&S.flt!=='per'?S.flt:'school',v)},flt(v){S.flt=S.flt===v?'':v;arrive()},one(v){S.one=+v;draw()},
  arc(v){S.sel=S.sel===v?'':v;draw()},low(){put([['set','low'],lowOn()?'':today()]);S={...S,sel:'',one:0,tab:'today'};G.close();draw();top0();if(!lowOn())say('Your full day is back')},
@@ -355,7 +436,16 @@ const A={
  eLat(v){const o=rec('lat',v);open(o.t,`<div class="opts2">${opt('latGo',v,'check',SP.per[1],'Add it now')}${opt('latNo',v,'minus',GREY,'Let it go')}</div>`)},latGo(v){const o=rec('lat',v);put([['lat',v],null],[['tk',nid()],{t:o.t,a:'fun',at:Date.now()}]);bye();say('Added to Fun')},latNo(v){const o=rec('lat',v);G.close();drop('lat',v,o.t)},
  cls(v){const c=classes().find(c=>c.id===v),n=+c.ab||0;open(c.n,`<div class="card2" style="--k:${c.c}"><b>${dn(c)}</b><small>${tm(c.s)} to ${tm(c.e)}${c.r?', '+esc(c.r):''}</small></div>${c.l?`<button class="btn wide" data-a="go" data-v="${esc(c.l)}">Open class link</button>`:''}<div class="li">${badge('school','couch-and-lamp')}<span><b>Absences</b></span><button class="round" data-a="abs" data-v="${v}|-1" aria-label="One less">${ic('minus')}</button><strong>${n}</strong><button class="round" data-a="abs" data-v="${v}|1" aria-label="One more">${ic('plus')}</button></div><form class="frm" data-f="note" data-v="${v}"><label>Notes<textarea name="no" rows="3" maxlength="600" placeholder="Teacher, rules, reminders">${esc(c.no)}</textarea></label><div class="acts2"><button type="button" class="btn soft" data-a="eCls" data-v="${v}">Edit class</button><button class="btn">Save notes</button></div></form>`)},
  eSleep(){const s=sleep(),h=m=>m2t(m%1440);form('Sleep schedule',[['',[['b','Bedtime','time',h(s.b),'required'],['w','Wake up','time',h(s.w),'required']],'two'],['',[['b2','Friday and Saturday','time',s.b2==null?'':h(s.b2)],['w2','Wake up after','time',s.w2==null?'':h(s.w2)]],'two']],f=>{if(!!f.b2!==!!f.w2)return 'Fill in both weekend times, or leave both empty.';if(f.b===f.w||(f.b2&&f.b2===f.w2))return 'Bedtime and wake-up can’t be the same.';put([['set','slp'],{b:t2m(f.b),w:t2m(f.w),b2:t2m(f.b2),w2:t2m(f.w2)}])})},
- feel(v){const[d,k]=v.split('|');put([['slg',d],D.slg?.[d]===+k?null:+k]);buzz();if(G.open)G.close();draw()},feelN(v){open(nice(v),`<div class="feel">${FEEL.map(([l,i,c],k)=>`<button data-a="feel" data-v="${v}|${k+1}" style="--c:${c}" aria-pressed="${D.slg?.[v]===k+1}">${ic(i)}<b>${l}</b></button>`).join('')}</div>`)},
+ feel(v){const[d,k]=v.split('|');put([['slg',d],D.slg?.[d]===+k?null:+k]);buzz();draw();if(G.open)A.feelN(d)},
+ feelN(v){open(nice(v),nightCard(v,'The night before')+`<div class="sec"><h2>How did you sleep?</h2></div>${feelRow(v)}`)},
+ eNight(v){const o=D.slh?.[v],p=night(plus(v,-1)),n=o||p,h=m=>m2t(m%1440);form('Sleep hours',[['',[['b','Fell asleep','time',h(n.b),'required'],['w','Woke up','time',h(n.w),'required']],'two']],f=>{if(f.b===f.w)return 'Those two times are the same.';put([['slh',v],{b:t2m(f.b),w:t2m(f.w)}])},o&&(()=>{put([['slh',v],null]);draw();say('Sleep hours removed',()=>{put([['slh',v],o]);draw()})}));$('#dlg .body').insertAdjacentHTML('afterbegin',`<p class="mute">The night before ${nice(v)}</p>`)},
+ rg(v){S.rg=v;const y=scrollY;draw();scrollTo(0,y)},tip(v){say(v)},jd(v){S.jd=v===today()?'':v;draw()},
+ rate(v){const[d,k,n]=v.split('|'),o=jr(d),go=S.tab==='today';put([['jr',d],clean({...o,[k]:o[k]===+n?'':+n})]);buzz();if(go){S={...S,tab:'spaces',sp:'per',in:3,jd:'',all:false};draw();top0();say('Saved. Add more if you like.')}else{const y=scrollY;draw();scrollTo(0,y)}},
+ studio(){if(!J.ready)return;P={...P,sel:-1,back:[]};open(J.d===today()?'Today’s page':nice(J.d),page(J.o,'id="paper"')+'<div id="tools"></div>');G.classList.add('studio');tools()},
+ tool(v){P.t=v;P.sel=-1;repaint();tools()},ink(v){P.c=v;tools()},nib(v){P.w=+v;tools()},
+ undoP(){if(!P.back.length)return;J.o=JSON.parse(P.back.pop());P.sel=-1;touched()},clearP(){keep();J.o=[];P.sel=-1;touched();say('Page cleared',()=>A.undoP())},
+ addS(v){keep();const n=J.o.filter(o=>o.n).length;J.o=[...J.o,{n:v,x:320+(n%5-2)*46,y:360+(n%4-1)*52,r:[-8,6,-3,10][n%4],z:1}];P.sel=J.o.length-1;buzz();touched()},
+ sk(v){const o=J.o[P.sel];if(!o)return;keep();const n={...o};if(v==='small')n.z=Math.max(.4,+(o.z*.83).toFixed(2));if(v==='big')n.z=Math.min(3.500,+(o.z*1.2).toFixed(2));if(v==='turn')n.r=(o.r+15)%360;J.o=J.o.filter(x=>x!==o);if(v==='del')P.sel=-1;else if(v==='top'){J.o.push(n);P.sel=J.o.length-1}else J.o.splice(P.sel,0,n);touched()},
  abs(v){const[id,k]=v.split('|'),{id:_,...c}=rec('cls',id);const no=$('#dlg textarea')?.value;put([['cls',id],clean({...c,ab:Math.max(0,(+c.ab||0)+ +k),no})]);A.cls(id)},
  eGr(v){const{id,...c}=rec('cls',v);form(c.n,[['g','Grade','number',c.g,'step="0.01" min="0" max="100" inputmode="decimal"'],['u','Units','number',c.u||3,'min="1" max="9" inputmode="numeric"']],f=>{put([['cls',v],clean({...c,g:f.g?+f.g:'',u:+f.u||3})])})},
  // One checklist sheet for study topics and project steps
@@ -409,6 +499,6 @@ document.addEventListener('submit',e=>{e.preventDefault();const g=new FormData(e
 // Keep the clock and the day right while the app stays open
 let last='';setInterval(()=>{const k=today()+nowM();if(k===last||state!=='ready')return;last=k;if(moneyMonth&&today().slice(0,7)!==moneyMonth)readMonth();if(!G.open&&!document.hidden)arrive()},5000);
 document.addEventListener('fullscreenchange',()=>arrive());
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!G.open)arrive()});
-onAuthStateChanged(auth,u=>{stops.forEach(f=>f());stops=[];user=u;D={};money={m:null,s:null};if(G.open)G.close();if(u)listen();else{state='out';draw()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushJ();if(!document.hidden&&!G.open)arrive()});
+onAuthStateChanged(auth,u=>{jOff?.();jOff=null;clearTimeout(jT);J={d:'',x:'',o:[],ready:0};stops.forEach(f=>f());stops=[];user=u;D={};money={m:null,s:null};if(G.open)G.close();if(u)listen();else{state='out';draw()}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
