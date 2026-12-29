@@ -13,7 +13,7 @@ export default function reminders(h) {
 
   // Everything there is to say from today on. t is when, g keeps one of each on screen, k is a task you can tick, h marks a time check.
   function plan() {
-    const o = nt(), out = [], T = today(), open1 = list('tk').filter(t => !t.done && !t.ar);
+    const o = nt(), out = [], T = today(), going = list('now').sort((a, b) => a.s - b.s), open1 = list('tk').filter(t => !t.done && !t.ar);
     for (let i = 0; i < DAYS_AHEAD; i++) {
       const d = plus(T, i), base = day(d).getTime(), add = (m, n, b, g, x) => out.push({t: base + m * 60000, n, b, g, ...x});
       const ev = live(d), due = open1.filter(t => t.due === d), n0 = night(d), n1 = night(plus(d, -1));
@@ -40,7 +40,9 @@ export default function reminders(h) {
           if (o.from < o.to ? m < o.from || m >= o.to : m < o.from && m >= o.to) continue;
           if (ev.some(e => e.c && !e.ready && e.s <= m && e.e > m)) continue;
           const now = ev.filter(e => !e.ready && e.s <= m && e.e > m).pop(), nx = ev.find(e => !e.ready && e.s > m), bed = m < n1.w && n1.b > 1440 ? n1.b - 1440 : n0.b;
-          add(m, 'It’s ' + hourly(m), now ? `${now.n} until ${tm(now.e)}` : nx && nx.s <= bed ? `${span(nx.s - m)} until ${nx.n}` : bed > m ? `${span(bed - m)} until bedtime` : 'Time to rest soon?', 'hour', {h: 1});
+          // While something is being timed, say how long it has been. After 12 hours it was probably forgotten.
+          const t = base + m * 60000, run = going.filter(x => x.s < t && t - x.s < 432e5);
+          add(m, 'It’s ' + hourly(m), run.length ? `${names(run.map(x => x.n))}, ${span(Math.max(1, Math.round((t - run[0].s) / 60000)))} so far` : now ? `${now.n} until ${tm(now.e)}` : nx && nx.s <= bed ? `${span(nx.s - m)} until ${nx.n}` : bed > m ? `${span(bed - m)} until bedtime` : 'Time to rest soon?', 'hour', {h: 1});
         }
         add(n0.b - 30, 'Bedtime in 30 min', 'Start winding down', 'hour', {h: 1});
       }
@@ -107,7 +109,7 @@ export default function reminders(h) {
   const busy = (b, t) => { if (b) { b.disabled = true; b.textContent = t; } };
   Object.assign(A, {
     nt: sheet, ntAgain() { open('Reminders', setup()); },
-    async ntCode() { try { const r = await fetch('sender.gs?v=13'); if (!r.ok) throw 0; await navigator.clipboard.writeText(await r.text()); say('Copied. Now step 2.'); } catch { say('Couldn’t copy. Try again in Chrome.'); } },
+    async ntCode() { try { const r = await fetch('sender.gs?v=14'); if (!r.ok) throw 0; await navigator.clipboard.writeText(await r.text()); say('Copied. Now step 2.'); } catch { say('Couldn’t copy. Try again in Chrome.'); } },
     async ntOn(_, b) {
       busy(b, 'Turning on…');
       try { if (await Notification.requestPermission() !== 'granted') { sheet(); return say('Notifications weren’t allowed.'); } await join(); await send(); draw(); sheet(); say('Reminders are on'); }

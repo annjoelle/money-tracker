@@ -6,7 +6,8 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, FieldPath} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import reminders from './remind.js?v=13';
+import reminders from './remind.js?v=14';
+import timelog from './log.js?v=14';
 
 const app = initializeApp({
   apiKey: 'AIzaSyD7aPcQHyKM2nHbCZ0nkpm97KOttDaEhDA',
@@ -68,7 +69,7 @@ function put(...changes){if(state!=='ready')return;const o={},f=[];for(const[p,v
 const drop=(k,id,name)=>{const{id:_,...old}=list(k).find(x=>x.id===id)||{};put([[k,id],null]);draw();say(name+' removed',()=>{put([[k,id],old]);draw()})};
 function listen(){state='loading';draw();
  stops=[onSnapshot(ref(),{includeMetadataChanges:true},s=>{cache=s.metadata.fromCache;pend=s.metadata.hasPendingWrites;if(cache&&!s.exists()&&navigator.onLine)return;
-   const next=s.data()||{},same=state==='ready'&&JSON.stringify(sort(next))===JSON.stringify(sort(D));D=next;const first=state!=='ready';state='ready';if(first){begin();N.wake();did1()}else if(!same){arrive();N.later()}else status()},failed),
+   const next=s.data()||{},same=state==='ready'&&JSON.stringify(sort(next))===JSON.stringify(sort(D));D=next;const first=state!=='ready';state='ready';if(first){L.warm();begin();N.wake();did1()}else if(!same){arrive();N.later()}else status()},failed),
   onSnapshot(doc(fs,'users',user.uid,'app','settings'),s=>{money.s=(s.data()||{}).list||[];arrive()},()=>{})];readMonth()}
 const sort=x=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x;
 function readMonth(){moneyMonth=today().slice(0,7);stops.push(onSnapshot(doc(fs,'users',user.uid,'months',moneyMonth),s=>{money.m=(s.data()||{}).e||{};arrive()},()=>{}))}
@@ -368,6 +369,7 @@ const QL={
  jrn:['Journal','journal','#f7a8c9',goIn('per',3)],
  bag:['Bag','backpack','#ffd966',()=>A.bag(),()=>{const l=bagList(),v=bagDone();return l.length&&l.every(x=>v.includes(x.n))}],
  shop:['Shopping','basket','#ffd966',goIn('err',1)],
+ log:['Time log','alarm-clock','#ee9c8b',()=>A.tab('log'),()=>L.running().length],
  idea:['Ideas','lightbulb','#b4a7d6',goIn('fun',2)],
  cls:['Classes','books','#7fb8d3',goIn('school',1)],
  exm:['Exams','star','#7fb8d3',goIn('school',2)],
@@ -390,7 +392,7 @@ today(){
  const act=n&&n.c&&n.k===0?`<div class="duo">${n.onl&&n.c.l?`<button data-a="go" data-v="${esc(n.c.l)}">${ic('screen')}Join</button>`:`<button data-a="bag">${ic('backpack')}Bag check</button>`}<button data-a="chg" data-v="${n.id}_${n.d}">${ic('sparkles')}Changed?</button></div>`:'';
  const med=doses(t0).filter(z=>z.t<=nowM()+60&&mlog(t0)[z.k]==null&&!early(t0,z));
  return `<div class="hi"><h1>${hi}${set().name?', '+esc(set().name):''}</h1><p>${LONG[dow(t0)]}, ${day(t0).toLocaleDateString('en-US',{month:'short',day:'numeric'})}${spans(t0).filter(e=>e.a==='hol').map(e=>`<button data-a="eEv" data-v="${e.id}">${esc(e.n)}</button>`).join('')}</p></div>${N.card()}${samples()}${lowOn()?`<div class="lowbar"><span><b>Lighter day.</b> The rest can wait.</span><button class="link" data-a="low">Undo</button></div>`:''}
- <div class="cols"><div>${clock()}${links()}</div><div class="stack home">
+ <div class="cols"><div>${clock()}${links()}</div><div class="stack home">${L.card()}
  <section><div class="duet">${next}${one}</div>${act}${sp.length?`<div class="lis">${sp.map(e=>li(e.a,evi(e),e.n,'All day','','eEv',e.id)).join('')}</div>`:''}${old?`<button class="link small" data-a="sort">${old} left from before</button>`:''}</section>
  ${med.length?`<section><h2>Meds</h2><div class="lis">${med.map(z=>dose(t0,z)).join('')}</div></section>`:''}
  ${jr(t0).m?'':`<section><h2>How are you today?</h2>${faces(t0)}</section>`}
@@ -411,6 +413,7 @@ spaces(){
  const n=stale().length;
  if(!S.sp)return `<h1>Spaces</h1>${n?`<button class="li" style="margin-bottom:12px" data-a="sort"><span class="badge" style="background:${GREY};color:#111">${ic('sparkles')}</span><span><b>${n} left from before</b></span><strong>Sort</strong></button>`:''}<div class="sps">${Object.entries(SP).map(([k,a])=>`<button class="sp" data-a="space" data-v="${k}" style="--k:${a[1]}">${ABS[k]}<span><b>${a[0]}</b><small>${esc(fact(k))}</small></span></button>`).join('')}</div>`;
  const a=SP[S.sp],T=IN[S.sp],pic0=S.sp==='per'?(T[S.in][1]==='Us'?'us':'me'):S.sp,kk=C(pic0)[1];return `<div class="hop"><button class="back" data-a="space" data-v="" aria-label="All spaces">${ic('left')}</button><h1>${a[0]}</h1><span>${Object.entries(SP).map(([k,x])=>`<button data-a="space" data-v="${k}" style="${tile(k)}" aria-pressed="${k===S.sp}" aria-label="${x[0]}" title="${x[0]}">${ic(x[3])}</button>`).join('')}</span></div><p class="fct">${esc(fact(pic0))}</p><div class="itabs" style="--n:${T.length};--k:${kk}">${T.map(([i,l],j)=>`<button data-a="in" data-v="${j}" aria-pressed="${j===S.in}">${ic(i)}${l}</button>`).join('')}</div><div class="panel full">${T[S.in][2]()}</div>`},
+log:()=>L.page(),
 goals(){const e=stickers(),w=e.filter(x=>x.d>=monday(today())),n=purse(),tr=list('treat').sort((a,b)=>a.c-b.c),nt=tr.find(x=>x.c>n)||tr.at(-1);return `<h1>Goals</h1><div class="gts">${list('goal').sort((a,b)=>(a.o||0)-(b.o||0)).map((g,i)=>`<button class="gt" data-a="goal" data-v="${g.id}" style="--k:${TINT[i%6]}">${art(g.p)}<b>${esc(g.n)}</b><small>${esc(g.when)}</small>${g.step?`<em>${esc(g.step)}</em>`:''}</button>`).join('')}${addt('Add a goal','nGoal')}</div>
  <section style="margin-top:28px"><div class="head"><h2>Stickers</h2><button class="link small" data-a="how">How it works</button></div><div class="card sts"><div class="pur">${stamp(0)}<span><b>${n}</b><small>to spend</small></span><span><b>${w.length}</b><small>this week</small></span></div>${board(w)}
  ${nt?`<div class="ntr"><p><b>${esc(nt.n)}</b><small>${Math.min(n,nt.c)} of ${+nt.c}</small></p><div class="bar" style="--c:${SP.err[1]}"><i style="width:${Math.min(100,n/nt.c*100)}%"></i></div></div>`:''}<button class="btn ${nt&&n>=nt.c?'':'soft'} wide" data-a="treats">${nt?n>=tr[0].c?'Claim a treat':'My treats':'Choose a treat to save for'}</button></div></section>`}
@@ -633,11 +636,12 @@ const A={
  mid(){const f=onMid;G.close();f&&f()},
  del(){const f=onDel;G.close();f&&f()}
 };
+const L=timelog({A,D:()=>D,C,HUE,WHERE,GREY,put,say,open,form,draw,bye,list,rec,live,night,icon,pic,ic,esc,tm,t2m,m2t,dur,plus,monday,dow,day,iso,nice,nid,clean,tiles3,buzz,ref:m=>doc(fs,'users',user.uid,'log',m),setDoc,onSnapshot,FieldPath,hold:f=>stops.push(f),failed,arrive:()=>arrive()});
 const N=reminders({A,set,put,say,open,draw,list,live,spans,doses,mlog,sleep,night,opt,ic,esc,tm,plus,today,day,SP,ready:()=>state==='ready'&&!(cache&&navigator.onLine)});
 // "Done" on a reminder opens the app with the task's id, or tells the app if it is already open
-const finish=id=>{const t=rec('tk',id);if(t&&!t.done)A.tick(id)},did1=()=>{const m=location.hash.match(/^#done=(\w+)$/);if(!m)return;history.replaceState(null,'',location.pathname);finish(m[1])};
+const finish=id=>{const t=rec('tk',id);if(t&&!t.done)A.tick(id)},did1=()=>{if(location.hash==='#log'){history.replaceState(null,'',location.pathname);G.close();return A.tab('log')}const m=location.hash.match(/^#done=(\w+)$/);if(!m)return;history.replaceState(null,'',location.pathname);finish(m[1])};
 addEventListener('hashchange',()=>state==='ready'&&did1());
-navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.done&&state==='ready')finish(e.data.done)});
+navigator.serviceWorker?.addEventListener('message',e=>{if(state!=='ready')return;if(e.data?.done)finish(e.data.done);if(e.data?.go==='log'){G.close();A.tab('log')}});
 const ckPut=(w,f)=>{const i=w.indexOf('_'),k=w.slice(0,i),{id,...x}=rec(k,w.slice(i+1));put([[k,id],{...x,st:f(x.st||[])}])};
 const fPj=p=>{const x=p||{};form(p?'Project':'New project',[['n','Project','text',x.n,MAX],['',[['due','Due day','date',x.due],['s','Time (optional)','time',m2t(x.s)]],'two'],['i','Picture','icon',pic(x.i,'briefcase')]],f=>{put([['pj',p?p.id:nid()],clean({...x,n:f.n,i:f.i,due:f.due||(f.s?today():''),s:t2m(f.s),a:'work'})])},p&&(()=>drop('pj',p.id,p.n)))};
 // The first edit turns the four starter routines into your own, so any of them can change or go. Past ticks stay with them.
@@ -658,6 +662,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(pe
  const c=e.target.closest('.dcol');if(c){const m=GV.t0+Math.floor((e.clientY-c.getBoundingClientRect().top)/GV.h)*30;fEv(null,{d:c.dataset.d,s:Math.min(m,1410),e:Math.min(m+60,1439),a:S.flt&&S.flt!=='per'?S.flt:'me'})}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('path[data-a]')){e.preventDefault();A.arc(e.target.dataset.v)}});
 document.addEventListener('submit',e=>{e.preventDefault();const g=new FormData(e.target),f=Object.fromEntries([...g].map(([k,v])=>[k,v.trim()]));
+ if(e.target.dataset.f==='tgGo')return L.start(f.q);if(e.target.dataset.f==='tgForm')return L.submit(f);
  if(e.target.dataset.f==='ntUrl')return N.connect(f.u,e.target.querySelector('button'));
  if(e.target.dataset.f==='hello'){put([['set','name'],f.name],[['set','seen'],today()]);bye();return offer()}
  const q=e.target.dataset.f,qv=e.target.dataset.v,again=()=>{draw();$(`.quick[data-v="${qv}"] input`)?.focus()};
@@ -671,5 +676,5 @@ document.addEventListener('submit',e=>{e.preventDefault();const g=new FormData(e
 let last='';setInterval(()=>{const k=today()+nowM();if(k===last||state!=='ready')return;last=k;N.minute();if(moneyMonth&&today().slice(0,7)!==moneyMonth)readMonth();if(!G.open&&!document.hidden)arrive()},5000);
 document.addEventListener('fullscreenchange',()=>arrive());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){flushJ();N.flush()}if(!document.hidden&&!G.open)arrive()});
-onAuthStateChanged(auth,u=>{jOff?.();jOff=null;clearTimeout(jT);J={d:'',x:'',o:[],ready:0};stops.forEach(f=>f());stops=[];user=u;D={};money={m:null,s:null};if(G.open)G.close();if(u)listen();else{state='out';draw()}});
+onAuthStateChanged(auth,u=>{jOff?.();jOff=null;clearTimeout(jT);J={d:'',x:'',o:[],ready:0};stops.forEach(f=>f());stops=[];L.reset();user=u;D={};money={m:null,s:null};if(G.open)G.close();if(u)listen();else{state='out';draw()}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');

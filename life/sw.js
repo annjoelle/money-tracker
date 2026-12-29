@@ -1,6 +1,6 @@
 // Lets the app open without internet. Uses the newest files when online.
-const CACHE = 'life-tracker-13';
-const FILES = ['./', 'base.css?v=13', 'life.css?v=13', 'art.js?v=13', 'icons.js?v=13', 'app.js?v=13', 'remind.js?v=13', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'bell-96.png',
+const CACHE = 'life-tracker-14';
+const FILES = ['./', 'base.css?v=14', 'life.css?v=14', 'art.js?v=14', 'icons.js?v=14', 'app.js?v=14', 'remind.js?v=14', 'log.js?v=14', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'bell-96.png',
   ...['alternates', 'alternates-peso', 'montserrat', 'montserrat-peso'].map(n => `../fonts/${n}.woff2`),
   ...['app', 'auth', 'firestore'].map(n => `https://www.gstatic.com/firebasejs/13.5.1/firebase-${n}.js`)];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
@@ -23,11 +23,11 @@ self.addEventListener('push', e => {
   e.waitUntil(show(x));
 });
 const show = x => self.registration.showNotification(x.n, {body: x.b || '', tag: x.g || 'life', renotify: true, icon: 'icon-192.png', badge: 'bell-96.png', timestamp: x.t, data: x, vibrate: x.h ? [120] : [200, 100, 200],
-  actions: x.k ? [{action: 'done', title: 'Done'}, {action: 'later', title: 'In 10 min'}] : []});
+  actions: x.k ? [{action: 'done', title: 'Done'}, {action: 'later', title: 'In 10 min'}] : x.h ? [{action: 'log', title: 'Log my time'}] : []});
 self.addEventListener('notificationclick', e => {
   const x = e.notification.data || {};
   e.notification.close();
-  e.waitUntil(e.action === 'later' ? again(x) : openApp(e.action === 'done' ? x.k : ''));
+  e.waitUntil(e.action === 'later' ? again(x) : openApp(e.action === 'done' ? x.k : '', x.h ? 'log' : ''));
 });
 async function again(x) {
   try {
@@ -36,9 +36,9 @@ async function again(x) {
     if (!(await r.json()).ok) throw 0;
   } catch { await show({...x, b: 'Couldn’t set that. Check your connection.'}); }
 }
-async function openApp(done) {
+async function openApp(done, go) {
   const w = (await self.clients.matchAll({type: 'window', includeUncontrolled: true})).find(c => c.url.startsWith(self.registration.scope));
-  if (!w) return self.clients.openWindow('./' + (done ? '#done=' + done : ''));
+  if (!w) return self.clients.openWindow('./' + (done ? '#done=' + done : go ? '#' + go : ''));
   await w.focus().catch(() => {});
-  if (done) w.postMessage({done});
+  if (done) w.postMessage({done}); else if (go) w.postMessage({go});
 }
