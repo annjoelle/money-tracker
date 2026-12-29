@@ -6,6 +6,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, FieldPath} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import reminders from './remind.js?v=13';
 
 const app = initializeApp({
   apiKey: 'AIzaSyD7aPcQHyKM2nHbCZ0nkpm97KOttDaEhDA',
@@ -63,11 +64,11 @@ const toast=$('#toast'),say=(m,undo)=>{const t=toast;($('#dlg').open?$('#dlg'):d
 function failed(e){if(e.code==='permission-denied'){state='denied';draw()}else say('Something didn’t save. Check your connection.')}
 // Each save sends only the item that changed, so two devices never overwrite each other's other items.
 function put(...changes){if(state!=='ready')return;const o={},f=[];for(const[p,v]of changes){let a=D,b=o;p.slice(0,-1).forEach(k=>{a=a[k]=a[k]||{};b=b[k]=b[k]||{}});const k=p[p.length-1];a[k]=v;b[k]=v;f.push(new FieldPath(...p))}
- setDoc(ref(),o,{mergeFields:f}).catch(failed)}
+ setDoc(ref(),o,{mergeFields:f}).catch(failed);N.later()}
 const drop=(k,id,name)=>{const{id:_,...old}=list(k).find(x=>x.id===id)||{};put([[k,id],null]);draw();say(name+' removed',()=>{put([[k,id],old]);draw()})};
 function listen(){state='loading';draw();
  stops=[onSnapshot(ref(),{includeMetadataChanges:true},s=>{cache=s.metadata.fromCache;pend=s.metadata.hasPendingWrites;if(cache&&!s.exists()&&navigator.onLine)return;
-   const next=s.data()||{},same=state==='ready'&&JSON.stringify(sort(next))===JSON.stringify(sort(D));D=next;const first=state!=='ready';state='ready';if(first)begin();else if(!same)arrive();else status()},failed),
+   const next=s.data()||{},same=state==='ready'&&JSON.stringify(sort(next))===JSON.stringify(sort(D));D=next;const first=state!=='ready';state='ready';if(first){begin();N.wake();did1()}else if(!same){arrive();N.later()}else status()},failed),
   onSnapshot(doc(fs,'users',user.uid,'app','settings'),s=>{money.s=(s.data()||{}).list||[];arrive()},()=>{})];readMonth()}
 const sort=x=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x;
 function readMonth(){moneyMonth=today().slice(0,7);stops.push(onSnapshot(doc(fs,'users',user.uid,'months',moneyMonth),s=>{money.m=(s.data()||{}).e||{};arrive()},()=>{}))}
@@ -388,7 +389,7 @@ today(){
  const one=t?`<div class="bt one" ${pool.length>1?'data-swipe="'+k+'|'+pool.length+'"':''} style="--k:${C(t.a)[1]}"><small>One thing</small><div class="btr"><span class="badge">${ic(pic(t.i,icon(t.a)))}</span><button class="hit" data-a="tick" data-v="${t.id}" aria-label="Tick ${esc(t.t)}"><span class="box">${ic('check')}</span></button></div><button class="tx" data-a="eTask" data-v="${t.id}"><b>${esc(t.t)}</b>${t.f?`<em>First: ${esc(t.f)}</em>`:near(t.due)?`<em>${dueT(t)}</em>`:''}</button>${pool.length>1?`<div class="pips">${pool.map((x,j)=>`<button data-a="one" data-v="${j}" aria-pressed="${j===k}" aria-label="Task ${j+1} of ${pool.length}"><i></i></button>`).join('')}</div>`:''}</div>`:`<div class="bt one" style="--k:${SP.per[1]}"><small>One thing</small><span class="badge">${ic('sun')}</span><b>All clear</b><em>Rest is allowed</em></div>`;
  const act=n&&n.c&&n.k===0?`<div class="duo">${n.onl&&n.c.l?`<button data-a="go" data-v="${esc(n.c.l)}">${ic('screen')}Join</button>`:`<button data-a="bag">${ic('backpack')}Bag check</button>`}<button data-a="chg" data-v="${n.id}_${n.d}">${ic('sparkles')}Changed?</button></div>`:'';
  const med=doses(t0).filter(z=>z.t<=nowM()+60&&mlog(t0)[z.k]==null&&!early(t0,z));
- return `<div class="hi"><h1>${hi}${set().name?', '+esc(set().name):''}</h1><p>${LONG[dow(t0)]}, ${day(t0).toLocaleDateString('en-US',{month:'short',day:'numeric'})}${spans(t0).filter(e=>e.a==='hol').map(e=>`<button data-a="eEv" data-v="${e.id}">${esc(e.n)}</button>`).join('')}</p></div>${samples()}${lowOn()?`<div class="lowbar"><span><b>Lighter day.</b> The rest can wait.</span><button class="link" data-a="low">Undo</button></div>`:''}
+ return `<div class="hi"><h1>${hi}${set().name?', '+esc(set().name):''}</h1><p>${LONG[dow(t0)]}, ${day(t0).toLocaleDateString('en-US',{month:'short',day:'numeric'})}${spans(t0).filter(e=>e.a==='hol').map(e=>`<button data-a="eEv" data-v="${e.id}">${esc(e.n)}</button>`).join('')}</p></div>${N.card()}${samples()}${lowOn()?`<div class="lowbar"><span><b>Lighter day.</b> The rest can wait.</span><button class="link" data-a="low">Undo</button></div>`:''}
  <div class="cols"><div>${clock()}${links()}</div><div class="stack home">
  <section><div class="duet">${next}${one}</div>${act}${sp.length?`<div class="lis">${sp.map(e=>li(e.a,evi(e),e.n,'All day','','eEv',e.id)).join('')}</div>`:''}${old?`<button class="link small" data-a="sort">${old} left from before</button>`:''}</section>
  ${med.length?`<section><h2>Meds</h2><div class="lis">${med.map(z=>dose(t0,z)).join('')}</div></section>`:''}
@@ -625,13 +626,18 @@ const A={
  blank(){history.replaceState(null,'',location.pathname);begin()},
  sample(){const t=today(),ch=[];for(const[id,c]of Object.entries(SAMPLE.cls))ch.push([['cls',id],{...c,z:1}]);for(const[id,{k,...x}]of Object.entries(SAMPLE.tk))ch.push([['tk',id],{...x,due:plus(t,k),z:1,at:k}]);if(set().from>t)ch.push([['set','from0'],set().from],[['set','from'],monday(t)]);put(...ch);S.tab='today';bye();say('Sample week added')},
  unsample(){const ch=[];for(const k of['cls','tk','ev'])list(k).filter(x=>x.z||/^as_z\d/.test(x.id)).forEach(x=>ch.push([[k,x.id],null]));Object.keys(D.chg||{}).filter(k=>/^z\d_/.test(k)).forEach(k=>ch.push([['chg',k],null]));if(set().from0)ch.push([['set','from'],set().from0],[['set','from0'],'']);put(...ch);draw();say('Cleared. Your own things stayed.')},
- me(){const s=set();open('Settings',`<p class="grp">You</p><div class="opts2">${opt('eMe','','pen',SP.per[1],'About me','Name and travel time')}${opt('eSleep','','moon',NAP,'Sleep schedule',tm(sleep().b)+' to '+tm(sleep().w))}</div><p class="grp">Calendar</p><div class="opts2">${opt('eSem','','week',SP.school[1],'Semester dates',s.from?nice(s.from)+' to '+nice(s.to||s.from):'')}${opt('hols','','bunting',XT.hol[1],'Holidays','Hide one or keep classes on')}</div><p class="grp">Look</p><div class="opts2">${opt('siL','','palette',SP.fun[1],'Space pictures','Pick an icon for each space')}${opt('eQl','','spaces',SP.err[1],'Quick links','Choose what shows under the ring')}</div><p class="grp">Your things</p><div class="opts2">${filed().length?opt('arcv','','box',SP.fun[1],'Archive','Finished and put away tasks'):''}${hasSample()?opt('unsample2','','minus',GREY,'Clear the sample week'):opt('sample','','sparkles',SP.err[1],'Try a sample week','Easy to clear after')}${opt('leave','','right',GREY,'Sign out','Signs out of Money Tracker here too')}</div><p class="mute">${esc(user?.email)}</p>`)},
+ me(){const s=set();open('Settings',`<p class="grp">You</p><div class="opts2">${opt('eMe','','pen',SP.per[1],'About me','Name and travel time')}${opt('eSleep','','moon',NAP,'Sleep schedule',tm(sleep().b)+' to '+tm(sleep().w))}${N.row()}</div><p class="grp">Calendar</p><div class="opts2">${opt('eSem','','week',SP.school[1],'Semester dates',s.from?nice(s.from)+' to '+nice(s.to||s.from):'')}${opt('hols','','bunting',XT.hol[1],'Holidays','Hide one or keep classes on')}</div><p class="grp">Look</p><div class="opts2">${opt('siL','','palette',SP.fun[1],'Space pictures','Pick an icon for each space')}${opt('eQl','','spaces',SP.err[1],'Quick links','Choose what shows under the ring')}</div><p class="grp">Your things</p><div class="opts2">${filed().length?opt('arcv','','box',SP.fun[1],'Archive','Finished and put away tasks'):''}${hasSample()?opt('unsample2','','minus',GREY,'Clear the sample week'):opt('sample','','sparkles',SP.err[1],'Try a sample week','Easy to clear after')}${opt('leave','','right',GREY,'Sign out','Signs out of Money Tracker here too')}</div><p class="mute">${esc(user?.email)}</p>`)},
  unsample2(){G.close();A.unsample()},
  eMe(){const s=set();form('About me',[['name','What should I call you?','text',s.name,'maxlength="40"'],['mantra','Words to see at the top','text',s.mantra,'maxlength="40"'],['',[['ready','Minutes to get ready','number',s.ready??30,'min="0" max="240" inputmode="numeric"'],['commute','Minutes to travel','number',s.commute??30,'min="0" max="240" inputmode="numeric"']],'two']],f=>{put([['set','name'],f.name],[['set','mantra'],f.mantra],[['set','ready'],+f.ready||0],[['set','commute'],+f.commute||0])})},
  eSem(){const s=set();form('Semester dates',[['',[['from','First day','date',s.from],['to','Last day','date',s.to]],'two']],f=>{if(f.from&&f.to&&f.to<f.from)return 'The last day should be after the first.';put([['set','from'],f.from],[['set','to'],f.to])})},
  mid(){const f=onMid;G.close();f&&f()},
  del(){const f=onDel;G.close();f&&f()}
 };
+const N=reminders({A,set,put,say,open,draw,list,live,spans,doses,mlog,sleep,night,opt,ic,esc,tm,plus,today,day,SP,ready:()=>state==='ready'&&!(cache&&navigator.onLine)});
+// "Done" on a reminder opens the app with the task's id, or tells the app if it is already open
+const finish=id=>{const t=rec('tk',id);if(t&&!t.done)A.tick(id)},did1=()=>{const m=location.hash.match(/^#done=(\w+)$/);if(!m)return;history.replaceState(null,'',location.pathname);finish(m[1])};
+addEventListener('hashchange',()=>state==='ready'&&did1());
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.done&&state==='ready')finish(e.data.done)});
 const ckPut=(w,f)=>{const i=w.indexOf('_'),k=w.slice(0,i),{id,...x}=rec(k,w.slice(i+1));put([[k,id],{...x,st:f(x.st||[])}])};
 const fPj=p=>{const x=p||{};form(p?'Project':'New project',[['n','Project','text',x.n,MAX],['',[['due','Due day','date',x.due],['s','Time (optional)','time',m2t(x.s)]],'two'],['i','Picture','icon',pic(x.i,'briefcase')]],f=>{put([['pj',p?p.id:nid()],clean({...x,n:f.n,i:f.i,due:f.due||(f.s?today():''),s:t2m(f.s),a:'work'})])},p&&(()=>drop('pj',p.id,p.n)))};
 // The first edit turns the four starter routines into your own, so any of them can change or go. Past ticks stay with them.
@@ -652,6 +658,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(pe
  const c=e.target.closest('.dcol');if(c){const m=GV.t0+Math.floor((e.clientY-c.getBoundingClientRect().top)/GV.h)*30;fEv(null,{d:c.dataset.d,s:Math.min(m,1410),e:Math.min(m+60,1439),a:S.flt&&S.flt!=='per'?S.flt:'me'})}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('path[data-a]')){e.preventDefault();A.arc(e.target.dataset.v)}});
 document.addEventListener('submit',e=>{e.preventDefault();const g=new FormData(e.target),f=Object.fromEntries([...g].map(([k,v])=>[k,v.trim()]));
+ if(e.target.dataset.f==='ntUrl')return N.connect(f.u,e.target.querySelector('button'));
  if(e.target.dataset.f==='hello'){put([['set','name'],f.name],[['set','seen'],today()]);bye();return offer()}
  const q=e.target.dataset.f,qv=e.target.dataset.v,again=()=>{draw();$(`.quick[data-v="${qv}"] input`)?.focus()};
  if(q==='quick'){if(!f.q)return;const o=parse(f.q),id=nid(),k=isEv(o)?'ev':'tk';if(!o.n)return;put([[k,id],k==='ev'?clean({n:o.n,a:qv,d:o.d,s:o.s,e:o.s==null?null:o.e||Math.min(1439,o.s+60),w:o.w,x:o.x||null,sj:o.sj}):clean({t:o.n,a:qv,due:o.d,s:o.s,at:Date.now()})]);again();return say(k==='ev'?'Added to your calendar, '+when(o):'Added',()=>{put([[k,id],null]);draw()})}
@@ -661,8 +668,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const g=new FormData(e
  if(q==='note'){const{id,...c}=rec('cls',qv);put([['cls',qv],clean({...c,no:f.no})]);bye();return say('Notes saved')}
  const no=onSave&&onSave(f,g);if(typeof no==='string')return say(no);bye();if(typeof no==='function')no();say('Saved')});
 // Keep the clock and the day right while the app stays open
-let last='';setInterval(()=>{const k=today()+nowM();if(k===last||state!=='ready')return;last=k;if(moneyMonth&&today().slice(0,7)!==moneyMonth)readMonth();if(!G.open&&!document.hidden)arrive()},5000);
+let last='';setInterval(()=>{const k=today()+nowM();if(k===last||state!=='ready')return;last=k;N.minute();if(moneyMonth&&today().slice(0,7)!==moneyMonth)readMonth();if(!G.open&&!document.hidden)arrive()},5000);
 document.addEventListener('fullscreenchange',()=>arrive());
-document.addEventListener('visibilitychange',()=>{if(document.hidden)flushJ();if(!document.hidden&&!G.open)arrive()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flushJ();N.flush()}if(!document.hidden&&!G.open)arrive()});
 onAuthStateChanged(auth,u=>{jOff?.();jOff=null;clearTimeout(jT);J={d:'',x:'',o:[],ready:0};stops.forEach(f=>f());stops=[];user=u;D={};money={m:null,s:null};if(G.open)G.close();if(u)listen();else{state='out';draw()}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
